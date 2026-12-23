@@ -860,7 +860,7 @@
             <div class="p-5 space-y-4">
                 <div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-3 font-bold flex items-center gap-2">
                     <i class="fa-solid fa-cloud-arrow-up text-emerald-600 text-base"></i>
-                    <span>المزامنة السحابية مفعلة تلقائياً — أي تعديل يظهر فوراً على جميع أجهزتك.</span>
+                    <span>المزامنة السحابية مفعلة تلقائياً بتقسيم الأجزاء (Chunks) — أي حجم إكسل يُرفع ويظهر فوراً على جميع أجهزتك.</span>
                 </div>
 
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
@@ -911,50 +911,77 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDocs, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'to-hydraulics-default';
+        // Your web app's Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCDGZsFjjrmLOZ2DTEY-0hCC6RXQhd0i3g",
+            authDomain: "to-hydraulics.firebaseapp.com",
+            projectId: "to-hydraulics",
+            storageBucket: "to-hydraulics.firebasestorage.app",
+            messagingSenderId: "1005653636045",
+            appId: "1:1005653636045:web:12c11012a886f3160d0a84"
+        };
+
+        const CHUNK_SIZE = 300; // Safe below Firestore's 1MB single-document limit
         let db = null;
-        let auth = null;
-        let currentUser = null;
         let isCloudReady = false;
         let stateDocRef = null;
+        let chunksColRef = null;
+        let isSavingToCloud = false;
+
+        async function fetchAllChunkRecords(totalChunks) {
+            const all = [];
+            for (let i = 0; i < totalChunks; i++) {
+                const snap = await getDocs(chunksColRef);
+                snap.forEach(d => {
+                    const data = d.data();
+                    if (Array.isArray(data.records)) {
+                        const idx = Number(d.id.replace('chunk_', '')) || 0;
+                        all.push({ idx, records: data.records });
+                    }
+                });
+                break;
+            }
+            all.sort((a, b) => a.idx - b.idx);
+            return all.flatMap(x => x.records);
+        }
 
         window.cloudSyncInit = async function() {
             const badge = document.getElementById('cloudSyncBadge');
             try {
-                if (typeof __firebase_config === 'undefined') {
-                    if (badge) badge.innerHTML = `<i class="fa-solid fa-hard-drive text-amber-400"></i> <span>محلي</span>`;
-                    return;
-                }
-                const firebaseConfig = JSON.parse(__firebase_config);
                 const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
                 db = getFirestore(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    currentUser = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    currentUser = cred.user;
-                }
-
-                if (!currentUser) return;
-                stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'to_hydraulics_state', 'main');
+                stateDocRef = doc(db, 'to_hydraulics_state', 'main');
+                chunksColRef = collection(db, 'to_hydraulics_chunks');
                 isCloudReady = true;
 
                 if (badge) badge.innerHTML = `<i class="fa-solid fa-cloud text-emerald-400"></i> <span>متزامن</span>`;
 
-                onSnapshot(stateDocRef, (snap) => {
+                onSnapshot(stateDocRef, async (snap) => {
+                    if (isSavingToCloud) return;
                     if (snap.exists()) {
                         const data = snap.data();
+                        let loadedRecords = null;
+
+                        if (data.chunked && typeof data.chunkCount === 'number') {
+                            if (data.chunkCount > 0) {
+                                loadedRecords = await fetchAllChunkRecords(data.chunkCount);
+                            } else {
+                                loadedRecords = [];
+                            }
+                        } else if (Array.isArray(data.records)) {
+                            loadedRecords = data.records;
+                        }
+
                         if (typeof window.applyCloudSnapshot === 'function') {
-                            window.applyCloudSnapshot(data);
+                            window.applyCloudSnapshot({ ...data, records: loadedRecords });
+                        }
+                        if (badge) {
+                            const count = Array.isArray(loadedRecords) ? loadedRecords.length : 0;
+                            badge.innerHTML = `<i class="fa-solid fa-cloud text-emerald-400"></i> <span>متزامن (${count})</span>`;
                         }
                     } else {
-                        // First time: push initial state to cloud
                         if (typeof window.pushStateToCloud === 'function') {
                             window.pushStateToCloud();
                         }
@@ -970,11 +997,50 @@
         };
 
         window.cloudSavePayload = async function(payload) {
-            if (!isCloudReady || !currentUser || !stateDocRef) return;
+            if (!isCloudReady || !stateDocRef) return;
+            const badge = document.getElementById('cloudSyncBadge');
+            isSavingToCloud = true;
             try {
-                await setDoc(stateDocRef, payload, { merge: true });
+                if (badge) badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-cyan-400"></i> <span>جاري الرفع...</span>`;
+
+                const recs = Array.isArray(payload.records) ? payload.records : [];
+                const totalChunks = Math.ceil(recs.length / CHUNK_SIZE);
+
+                // 1) Upload records in chunks so large Excel files NEVER hit 1MB limit
+                for (let i = 0; i < totalChunks; i++) {
+                    const slice = recs.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+                    await setDoc(doc(db, 'to_hydraulics_chunks', `chunk_${i}`), {
+                        index: i,
+                        records: slice,
+                        updatedAt: new Date().toISOString()
+                    });
+                }
+
+                // 2) Update main metadata document
+                const meta = {
+                    chunked: true,
+                    chunkCount: totalChunks,
+                    totalRecords: recs.length,
+                    dividers: payload.dividers || [],
+                    lists: payload.lists || {},
+                    expenses: payload.expenses || {},
+                    credentials: payload.credentials || { user: 'admin', pass: '1234' },
+                    updatedAt: new Date().toISOString()
+                };
+                await setDoc(stateDocRef, meta);
+
+                if (badge) badge.innerHTML = `<i class="fa-solid fa-cloud text-emerald-400"></i> <span>متزامن (${recs.length})</span>`;
+                if (typeof window.showToast === 'function' && recs.length > 0) {
+                    window.showToast(`تم حفظ ومزامنة ${recs.length} سجل على السحابة بنجاح`);
+                }
             } catch (err) {
                 console.error('Cloud save error:', err);
+                if (badge) badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-400"></i> <span>فشل الرفع</span>`;
+                if (typeof window.showToast === 'function') {
+                    window.showToast('حدث خطأ أثناء الرفع للسحابة: ' + (err.message || err), 'error');
+                }
+            } finally {
+                isSavingToCloud = false;
             }
         };
     </script>
@@ -1180,6 +1246,7 @@
             c.appendChild(el);
             setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
         }
+        window.showToast = showToast;
 
         function openModal(id) {
             const m = document.getElementById(id);
@@ -1229,12 +1296,9 @@
         function normalizeIsoDate(raw) {
             if (!raw) return '';
             const s = String(raw).trim();
-            // Already YYYY-MM-DD
             if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-            // YYYY/MM/DD or YYYY.MM.DD
             let m = s.match(/^(\d{4})[\/\.\-](\d{1,2})[\/\.\-](\d{1,2})/);
             if (m) return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
-            // DD/MM/YYYY or DD-MM-YYYY
             m = s.match(/^(\d{1,2})[\/\.\-](\d{1,2})[\/\.\-](\d{4})/);
             if (m) return `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
             const d = new Date(s);
@@ -1390,7 +1454,6 @@
 
             if (typeof html2pdf !== 'undefined') {
                 showToast('جاري تجهيز وتحميل ملف PDF...', 'info');
-                // Temporarily show print-only headers and hide no-print controls for a clean PDF
                 const noPrintEls = printArea.querySelectorAll('.no-print');
                 const printOnlyEls = printArea.querySelectorAll('.print-only');
                 noPrintEls.forEach(el => el.dataset.prevDisplay = el.style.display || '');
@@ -2052,24 +2115,20 @@
             const lower = trimmed.toLowerCase();
             const norm = normalizeHeader(trimmed).toLowerCase();
 
-            // Unpaid / Pending / Empty-like indicators
             const unpaidTokens = ['-', '0', 'لا يوجد', 'لم يتم', 'غير مدفوع', 'اجل', 'معلق', 'pending', 'unpaid'];
             if (unpaidTokens.includes(lower) || unpaidTokens.includes(norm) || norm.includes('لم يتم') || norm.includes('غير مدفوع')) {
                 return 'لم يتم الدفع';
             }
 
-            // Partial indicators
             if (norm.includes('جزئ') || lower.includes('partial')) {
                 return 'دفع جزئي';
             }
 
-            // Paid indicators (only if NOT negated by 'لم' or 'غير')
             const isNegated = norm.includes('لم') || norm.includes('غير');
             if (!isNegated && (norm.includes('تم الدفع') || norm.includes('مدفوع') || norm.includes('خالص') || lower.includes('paid'))) {
                 return 'تم الدفع';
             }
 
-            // Preserve original trimmed text if unrecognized
             return trimmed;
         }
 
@@ -2130,7 +2189,6 @@
                     const ws = wb.Sheets[sheetName];
                     const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
 
-                    // Detect real header row in first 10 rows
                     let headerRowIdx = -1;
                     for (let i = 0; i < Math.min(10, rows.length); i++) {
                         const rowStr = (rows[i] || []).map(c => normalizeHeader(c)).join(' ');
@@ -2176,13 +2234,11 @@
                         const rawDateCell = getCell(row, colIdx.date);
                         const amount = parseAmount(getCell(row, colIdx.amount));
 
-                        // Skip explicit separator/maintenance rows
                         if (separatorKeywords.some(kw => joined.includes(kw)) && !rawPump) {
                             excluded.push({ rowNum: r + 1, reason: 'صف فاصل / صيانة', summary: joined.slice(0, 70) });
                             continue;
                         }
 
-                        // Parse or carry forward date safely within same day block
                         let isoDate = parseExcelDate(rawDateCell);
                         if (!isoDate && lastValidDate && (rawClient || rawPump)) {
                             isoDate = lastValidDate;
@@ -2300,7 +2356,7 @@
             document.getElementById('excelFileInput').value = '';
             document.getElementById('excelPreviewBox').classList.add('hidden');
             closeModal('excelModal');
-            showToast(`تم استيراد ${records.length} سجل بنجاح`);
+            showToast(`تم استيراد ${records.length} سجل وجاري رفعهم للسحابة...`, 'info');
         }
 
         // =========================================================================
