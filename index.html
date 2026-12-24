@@ -6,8 +6,9 @@
     <meta name="theme-color" content="#0f172a">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="TO Hydraulics">
-    <link rel="icon" type="image/png" href="logo.png">
-    <link rel="apple-touch-icon" href="logo.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="logo.png?v=2">
+    <link rel="shortcut icon" type="image/png" href="logo.png?v=2">
+    <link rel="apple-touch-icon" sizes="180x180" href="logo.png?v=2">
     <link id="pwaManifestLink" rel="manifest" href="">
     <title>TO Hydraulics - إدارة اختبار الطلمبات</title>
     <!-- Tailwind CSS -->
@@ -102,7 +103,7 @@
     <div id="authLockScreen" class="fixed inset-0 bg-slate-900 z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 shadow-2xl text-center space-y-5">
             <div class="w-64 h-24 rounded-2xl bg-white border border-slate-200 flex items-center justify-center mx-auto shadow-inner px-3 overflow-hidden">
-                <img id="lockLogoImg" src="logo.png" alt="TO Hydraulics Logo" data-fallback-tried="0" onerror="handleLogoError(this)" class="max-h-full max-w-full object-contain">
+                <img id="lockLogoImg" src="logo.png?v=2" alt="TO Hydraulics Logo" data-fallback-tried="0" onerror="handleLogoError(this)" class="max-h-full max-w-full object-contain">
             </div>
             <div>
                 <h2 class="text-2xl font-extrabold text-slate-900">TO Hydraulics</h2>
@@ -134,7 +135,7 @@
             <!-- Brand -->
             <div class="flex items-center gap-3">
                 <div class="h-12 w-48 rounded-xl bg-white px-2 flex items-center justify-center shadow-inner overflow-hidden">
-                    <img id="hdrLogoImg" src="logo.png" alt="TO Hydraulics" data-fallback-tried="0" onerror="handleLogoError(this)" class="h-full w-auto object-contain">
+                    <img id="hdrLogoImg" src="logo.png?v=2" alt="TO Hydraulics" data-fallback-tried="0" onerror="handleLogoError(this)" class="h-full w-auto object-contain">
                 </div>
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">TO Hydraulics</h1>
@@ -1204,7 +1205,7 @@
             try {
                 const baseUrl = window.location.href.split('#')[0].split('?')[0];
                 const baseDir = baseUrl.endsWith('/') ? baseUrl : baseUrl.substring(0, baseUrl.lastIndexOf('/') + 1);
-                const iconUrl = baseDir + 'logo.png';
+                const iconUrl = baseDir + 'logo.png?v=2';
                 const manifest = {
                     name: 'TO Hydraulics',
                     short_name: 'TO Hydraulics',
