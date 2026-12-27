@@ -11,20 +11,14 @@
     <link rel="apple-touch-icon" href="logo.png">
     <link rel="manifest" href="manifest.json">
     <title>TO Hydraulics - إدارة اختبار الطلمبات</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Cairo -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- SheetJS (XLSX) -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
-    <!-- html2pdf.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <style>
@@ -41,7 +35,8 @@
         .table-scroll-container {
             width: 100%;
             display: block;
-            max-height: 62vh;
+            min-height: 260px;
+            max-height: 75vh;
             overflow-y: auto;
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
@@ -342,6 +337,7 @@
                         <select id="filterStatusSelect" onchange="renderRecordsTable()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold bg-slate-50">
                             <option value="">كل الحالات</option>
                         </select>
+                        <button onclick="resetTableFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-xl transition">إظهار الكل</button>
                         <button onclick="openModal('dividerModal')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1">
                             <i class="fa-solid fa-grip-lines"></i> + فاصل يدوي
                         </button>
@@ -1085,6 +1081,7 @@
             if (u === appCredentials.user && p === appCredentials.pass) {
                 errBox.classList.add('hidden');
                 document.getElementById('authLockScreen').classList.add('hidden');
+                renderRecordsTable();
                 showToast(`مرحباً بك يا ${u}`);
             } else {
                 errBox.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
@@ -1202,6 +1199,7 @@
                 const btn = document.getElementById(`tabBtn-${t}`);
                 btn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2';
             });
+            if (tab === 'entry') renderRecordsTable();
             if (tab === 'overdue') renderOverdueTab();
             if (tab === 'stats') { buildCustomSelectorsUnchecked(); renderDynamicStats(); }
             if (tab === 'report') renderMonthlyReport();
@@ -1500,6 +1498,12 @@
             });
         }
 
+        function resetTableFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterStatusSelect').value = '';
+            renderRecordsTable();
+        }
+
         function updateGlobalUI() {
             const totalPumps = records.length;
             const now = new Date();
@@ -1518,7 +1522,7 @@
         }
 
         function renderRecordsTable() {
-            const q = (document.getElementById('searchInput').value || '').toLowerCase();
+            const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
             const stF = document.getElementById('filterStatusSelect').value;
 
             const filteredRecs = records.filter(r => {
@@ -1532,7 +1536,7 @@
                 ...filteredRecs.map(r => ({ ...r, _isDivider: false, _sortRank: 1 })),
                 ...(!q && !stF ? dividers.map(d => ({ ...d, _isDivider: true, _sortRank: d.position === 'after' ? 2 : 0 })) : [])
             ].sort((a, b) => {
-                const cmp = (b.date || '').localeCompare(a.date || '');
+                const cmp = String(b.date || '').localeCompare(String(a.date || ''));
                 return cmp !== 0 ? cmp : b._sortRank - a._sortRank;
             });
 
@@ -2037,6 +2041,8 @@
         function confirmExcelImport(mode) {
             if (!pendingExcelRecords.length) return showToast('لا توجد سجلات سليمة للاستيراد', 'error');
             records = mode === 'replace' ? [...pendingExcelRecords] : [...pendingExcelRecords, ...records];
+            resetTableFilters();
+            switchTab('entry');
             saveState();
             pendingExcelRecords = [];
             excludedExcelRows = [];
