@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0f172a">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="TO Hydraulics">
-    <link rel="icon" type="image/png" sizes="192x192" href="logo.png?v=2">
-    <link rel="shortcut icon" type="image/png" href="logo.png?v=2">
-    <link rel="apple-touch-icon" sizes="180x180" href="logo.png?v=2">
-    <link id="pwaManifestLink" rel="manifest" href="">
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="apple-touch-icon" href="logo.png">
+    <link rel="manifest" href="manifest.json">
     <title>TO Hydraulics - إدارة اختبار الطلمبات</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -23,9 +23,8 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <!-- Chart.js DataLabels Plugin (to show numbers clearly on bars & in print) -->
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
-    <!-- html2pdf.js for Direct PDF Download -->
+    <!-- html2pdf.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <style>
@@ -39,7 +38,6 @@
         ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #64748b; }
 
-        /* Sticky Header + Horizontal Scroll Table Container */
         .table-scroll-container {
             width: 100%;
             display: block;
@@ -56,7 +54,6 @@
             color: #ffffff;
         }
 
-        /* Status & Method Color Coding */
         .status-paid { background-color: #dcfce7; color: #166534; border-color: #86efac; }
         .status-unpaid { background-color: #fef9c3; color: #854d0e; border-color: #fde047; }
         .status-partial { background-color: #dbeafe; color: #1e40af; border-color: #93c5fd; }
@@ -79,7 +76,6 @@
         }
         .tab-inactive:hover { background-color: #e2e8f0; color: #0f172a; }
 
-        /* Dedicated Print Scope Isolation */
         @media print {
             body { background: #fff !important; }
             .no-print { display: none !important; }
@@ -97,17 +93,15 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-    <!-- ========================================================= -->
-    <!-- 0. QUICK LOGIN / LOCK SCREEN (Mobile & Multi-Device Safe) -->
-    <!-- ========================================================= -->
+    <!-- LOGIN SCREEN -->
     <div id="authLockScreen" class="fixed inset-0 bg-slate-900 z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 shadow-2xl text-center space-y-5">
             <div class="w-64 h-24 rounded-2xl bg-white border border-slate-200 flex items-center justify-center mx-auto shadow-inner px-3 overflow-hidden">
-                <img id="lockLogoImg" src="logo.png?v=2" alt="TO Hydraulics Logo" data-fallback-tried="0" onerror="handleLogoError(this)" class="max-h-full max-w-full object-contain">
+                <img src="logo.png" alt="TO Hydraulics Logo" class="max-h-full max-w-full object-contain">
             </div>
             <div>
                 <h2 class="text-2xl font-extrabold text-slate-900">TO Hydraulics</h2>
-                <p class="text-xs text-slate-500 font-semibold mt-1">أدخل كلمة المرور للوصول إلى السجلات المتزامنة</p>
+                <p class="text-xs text-slate-500 font-semibold mt-1">أدخل بيانات الدخول للوصول إلى السجلات المتزامنة</p>
             </div>
             <form id="authLoginForm" onsubmit="handleUnlockApp(event)" class="space-y-3 text-right">
                 <div>
@@ -115,7 +109,7 @@
                     <input type="text" id="authUserInput" value="admin" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">كلمة المرور (الافتراضية: 1234)</label>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">كلمة المرور</label>
                     <input type="password" id="authPassInput" placeholder="••••" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div id="authErrorMsg" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center"></div>
@@ -123,19 +117,16 @@
                     <i class="fa-solid fa-lock-open"></i> دخول للبرنامج
                 </button>
             </form>
-            <p class="text-[11px] text-slate-400 font-medium">يمكنك تغيير كلمة المرور من «الإعدادات والنسخ» بعد الدخول.</p>
+            <p class="text-[11px] text-slate-400 font-medium">الافتراضي: admin / 1234 — يمكنك التغيير من «الإعدادات والنسخ».</p>
         </div>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- 1. FIXED TOP HEADER (No Manual Separator Button Here)     -->
-    <!-- ========================================================= -->
+    <!-- HEADER -->
     <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-lg no-print">
         <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-            <!-- Brand -->
             <div class="flex items-center gap-3">
                 <div class="h-12 w-48 rounded-xl bg-white px-2 flex items-center justify-center shadow-inner overflow-hidden">
-                    <img id="hdrLogoImg" src="logo.png?v=2" alt="TO Hydraulics" data-fallback-tried="0" onerror="handleLogoError(this)" class="h-full w-auto object-contain">
+                    <img src="logo.png" alt="TO Hydraulics" class="h-full w-auto object-contain">
                 </div>
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">TO Hydraulics</h1>
@@ -143,7 +134,6 @@
                 </div>
             </div>
 
-            <!-- 4 Live Counters (Current Month Revenue & Overdue) -->
             <div class="grid grid-cols-2 md:grid-cols-4 gap-2 w-full xl:w-auto order-3 xl:order-2">
                 <div class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-2">
                     <i class="fa-solid fa-cubes text-blue-400 text-base"></i>
@@ -181,7 +171,6 @@
                 </div>
             </div>
 
-            <!-- Action Buttons -->
             <div class="flex flex-wrap items-center gap-1.5 order-2 xl:order-3">
                 <span id="cloudSyncBadge" class="bg-slate-800 border border-slate-600 text-slate-300 text-[11px] font-bold px-2.5 py-2 rounded-xl flex items-center gap-1.5">
                     <i class="fa-solid fa-cloud text-emerald-400"></i> <span>متصل</span>
@@ -201,7 +190,6 @@
             </div>
         </div>
 
-        <!-- Tabs Navigation -->
         <div class="bg-slate-100 border-b border-slate-200 px-3 sm:px-5 py-2">
             <div class="max-w-[1440px] mx-auto flex gap-2 overflow-x-auto pb-0.5">
                 <button onclick="switchTab('entry')" id="tabBtn-entry" class="tab-active whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
@@ -221,17 +209,12 @@
         </div>
     </header>
 
-    <!-- Toast Container -->
     <div id="toastContainer" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 no-print"></div>
 
-    <!-- Main Content -->
     <main class="max-w-[1440px] mx-auto w-full px-3 sm:px-5 py-5 flex-1">
 
-        <!-- ========================================================= -->
-        <!-- TAB 1: DAILY ENTRY & RECORDS                              -->
-        <!-- ========================================================= -->
+        <!-- TAB 1: DAILY ENTRY & RECORDS -->
         <section id="tab-entry" class="space-y-5">
-            <!-- Input Form Card -->
             <div id="entryFormCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 no-print">
                 <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
                     <h2 class="text-base sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
@@ -345,7 +328,6 @@
                 </form>
             </div>
 
-            <!-- Records Table Card -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                 <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 no-print">
                     <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
@@ -389,9 +371,7 @@
             </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- TAB 2: OVERDUE REPORT                                     -->
-        <!-- ========================================================= -->
+        <!-- TAB 2: OVERDUE REPORT -->
         <section id="tab-overdue" class="hidden space-y-5">
             <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 no-print">
                 <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
@@ -480,9 +460,7 @@
             </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- TAB 3: FLEXIBLE STATISTICS (Device PDF & Print Only)        -->
-        <!-- ========================================================= -->
+        <!-- TAB 3: FLEXIBLE STATISTICS -->
         <section id="tab-stats" class="hidden space-y-5">
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 print-area">
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 no-print">
@@ -491,7 +469,7 @@
                             <i class="fa-solid fa-chart-simple text-blue-600"></i>
                             محرك الإحصائيات المرنة والمقارنات
                         </h2>
-                        <p class="text-[11px] text-slate-500 font-medium">الإيراد يُحسب مباشرةً من عمود "المبلغ" (إلا عند المقارنة حسب حالة الدفع).</p>
+                        <p class="text-[11px] text-slate-500 font-medium">الإيراد يُحسب مباشرةً من عمود "المبلغ".</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="flex gap-1 bg-slate-100 p-1 rounded-xl">
@@ -546,7 +524,6 @@
                     </div>
                 </div>
 
-                <!-- Custom Months & Years Selector (Unchecked by default) -->
                 <div id="customMonthsBox" class="hidden mb-4 bg-blue-50 border border-blue-200 rounded-xl p-3.5 space-y-3 no-print">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="text-xs font-extrabold text-blue-900">اختر السنوات والأشهر المطلوب مقارنتها يدوياً:</div>
@@ -562,7 +539,6 @@
                     </div>
                 </div>
 
-                <!-- Charts -->
                 <div id="statChartSection" class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
                     <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
                         <h3 class="text-sm font-extrabold text-slate-700 mb-2 text-center">عدد الطلمبات المختبرة</h3>
@@ -574,7 +550,6 @@
                     </div>
                 </div>
 
-                <!-- Table -->
                 <div id="statTableSection" class="overflow-x-auto rounded-xl border border-slate-200">
                     <table class="w-full text-right border-collapse">
                         <thead id="statTableHead" class="bg-slate-900 text-white text-xs font-extrabold"></thead>
@@ -584,9 +559,7 @@
             </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- TAB 4: MONTHLY / CUSTOM PERIOD REPORT (Device PDF & Print)  -->
-        <!-- ========================================================= -->
+        <!-- TAB 4: MONTHLY / CUSTOM PERIOD REPORT -->
         <section id="tab-report" class="hidden space-y-5">
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 print-area">
                 <div class="flex flex-wrap items-end justify-between gap-3 mb-5 pb-4 border-b border-slate-200 no-print">
@@ -638,7 +611,6 @@
                     <p class="text-xs text-slate-600" id="printReportPeriodText"></p>
                 </div>
 
-                <!-- Financial Summary -->
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
                     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center">
                         <div class="text-xs font-bold text-slate-500 mb-1">عدد الطلمبات المختبرة</div>
@@ -658,7 +630,6 @@
                     </div>
                 </div>
 
-                <!-- Testers Breakdown -->
                 <h3 class="text-sm font-extrabold text-slate-800 mb-2 flex items-center gap-2">
                     <i class="fa-solid fa-users-gear text-blue-600"></i>
                     توزيع المختصين بالاختبار حسب نوع المراحل
@@ -678,7 +649,6 @@
                     </table>
                 </div>
 
-                <!-- Top 5 Pumps & Top 5 Clients -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                     <div>
                         <h3 class="text-sm font-extrabold text-slate-800 mb-2 flex items-center gap-2">
@@ -723,11 +693,7 @@
         </section>
     </main>
 
-    <!-- ========================================================= -->
-    <!-- MODALS                                                    -->
-    <!-- ========================================================= -->
-
-    <!-- 1. Excel Import Modal (ALL DAYS + Min Date 2024-06-01 + Dry Run) -->
+    <!-- MODALS -->
     <div id="excelModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
             <div class="bg-emerald-700 text-white px-5 py-3.5 flex items-center justify-between">
@@ -816,7 +782,6 @@
         </div>
     </div>
 
-    <!-- 2. Manual Divider Modal -->
     <div id="dividerModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
             <div class="bg-indigo-700 text-white px-5 py-3.5 flex items-center justify-between">
@@ -845,7 +810,6 @@
         </div>
     </div>
 
-    <!-- 3. Add Dropdown Option Modal -->
     <div id="addOptionModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-5 space-y-3">
             <h3 id="addOptionTitle" class="font-extrabold text-base text-slate-800">إضافة خيار جديد</h3>
@@ -857,7 +821,6 @@
         </div>
     </div>
 
-    <!-- 4. Settings & Backup Modal -->
     <div id="settingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
             <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
@@ -867,11 +830,11 @@
             <div class="p-5 space-y-4">
                 <div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-3 font-bold flex items-center gap-2">
                     <i class="fa-solid fa-cloud-arrow-up text-emerald-600 text-base"></i>
-                    <span>المزامنة السحابية مفعلة تلقائياً بتقسيم الأجزاء (Chunks) — أي حجم إكسل يُرفع ويظهر فوراً على جميع أجهزتك.</span>
+                    <span>المزامنة السحابية مفعلة تلقائياً بتقسيم الأجزاء (Chunks).</span>
                 </div>
 
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-                    <div class="text-xs font-extrabold text-slate-800">تغيير بيانات الدخول (اسم المستخدم / كلمة المرور):</div>
+                    <div class="text-xs font-extrabold text-slate-800">تغيير بيانات الدخول:</div>
                     <div class="grid grid-cols-2 gap-2">
                         <input type="text" id="set_newUser" placeholder="اسم المستخدم الجديد" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold">
                         <input type="password" id="set_newPass" placeholder="كلمة المرور الجديدة" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold">
@@ -890,14 +853,13 @@
                 </div>
                 <div class="pt-3 border-t border-slate-200">
                     <button onclick="clearAllDataConfirm()" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold py-2 rounded-xl">
-                        <i class="fa-solid fa-trash"></i> مسح كل البيانات وإعادة التعيين للبيانات التجريبية
+                        <i class="fa-solid fa-trash"></i> مسح كل البيانات وإعادة التعيين
                     </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 5. Custom Confirm Modal (Required for safe delete/reset actions) -->
     <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] hidden items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden">
             <div class="bg-rose-600 text-white px-5 py-3 flex items-center justify-between">
@@ -920,7 +882,6 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, doc, setDoc, getDocs, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Your web app's Firebase configuration
         const firebaseConfig = {
             apiKey: "AIzaSyCDGZsFjjrmLOZ2DTEY-0hCC6RXQhd0i3g",
             authDomain: "to-hydraulics.firebaseapp.com",
@@ -930,26 +891,23 @@
             appId: "1:1005653636045:web:12c11012a886f3160d0a84"
         };
 
-        const CHUNK_SIZE = 300; // Safe below Firestore's 1MB single-document limit
+        const CHUNK_SIZE = 300;
         let db = null;
         let isCloudReady = false;
         let stateDocRef = null;
         let chunksColRef = null;
         let isSavingToCloud = false;
 
-        async function fetchAllChunkRecords(totalChunks) {
+        async function fetchAllChunkRecords() {
             const all = [];
-            for (let i = 0; i < totalChunks; i++) {
-                const snap = await getDocs(chunksColRef);
-                snap.forEach(d => {
-                    const data = d.data();
-                    if (Array.isArray(data.records)) {
-                        const idx = Number(d.id.replace('chunk_', '')) || 0;
-                        all.push({ idx, records: data.records });
-                    }
-                });
-                break;
-            }
+            const snap = await getDocs(chunksColRef);
+            snap.forEach(d => {
+                const data = d.data();
+                if (Array.isArray(data.records)) {
+                    const idx = Number(d.id.replace('chunk_', '')) || 0;
+                    all.push({ idx, records: data.records });
+                }
+            });
             all.sort((a, b) => a.idx - b.idx);
             return all.flatMap(x => x.records);
         }
@@ -969,14 +927,10 @@
                     if (isSavingToCloud) return;
                     if (snap.exists()) {
                         const data = snap.data();
-                        let loadedRecords = null;
+                        let loadedRecords = [];
 
-                        if (data.chunked && typeof data.chunkCount === 'number') {
-                            if (data.chunkCount > 0) {
-                                loadedRecords = await fetchAllChunkRecords(data.chunkCount);
-                            } else {
-                                loadedRecords = [];
-                            }
+                        if (data.chunked && typeof data.chunkCount === 'number' && data.chunkCount > 0) {
+                            loadedRecords = await fetchAllChunkRecords();
                         } else if (Array.isArray(data.records)) {
                             loadedRecords = data.records;
                         }
@@ -985,20 +939,15 @@
                             window.applyCloudSnapshot({ ...data, records: loadedRecords });
                         }
                         if (badge) {
-                            const count = Array.isArray(loadedRecords) ? loadedRecords.length : 0;
-                            badge.innerHTML = `<i class="fa-solid fa-cloud text-emerald-400"></i> <span>متزامن (${count})</span>`;
+                            badge.innerHTML = `<i class="fa-solid fa-cloud text-emerald-400"></i> <span>متزامن (${loadedRecords.length})</span>`;
                         }
-                    } else {
-                        if (typeof window.pushStateToCloud === 'function') {
-                            window.pushStateToCloud();
-                        }
+                    } else if (typeof window.pushStateToCloud === 'function') {
+                        window.pushStateToCloud();
                     }
-                }, (err) => {
-                    console.error('Cloud listener error:', err);
+                }, () => {
                     if (badge) badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400"></i> <span>وضع محلي</span>`;
                 });
             } catch (e) {
-                console.error('Cloud init failed:', e);
                 if (badge) badge.innerHTML = `<i class="fa-solid fa-hard-drive text-amber-400"></i> <span>محلي</span>`;
             }
         };
@@ -1013,7 +962,6 @@
                 const recs = Array.isArray(payload.records) ? payload.records : [];
                 const totalChunks = Math.ceil(recs.length / CHUNK_SIZE);
 
-                // 1) Upload records in chunks so large Excel files NEVER hit 1MB limit
                 for (let i = 0; i < totalChunks; i++) {
                     const slice = recs.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
                     await setDoc(doc(db, 'to_hydraulics_chunks', `chunk_${i}`), {
@@ -1023,8 +971,7 @@
                     });
                 }
 
-                // 2) Update main metadata document
-                const meta = {
+                await setDoc(stateDocRef, {
                     chunked: true,
                     chunkCount: totalChunks,
                     totalRecords: recs.length,
@@ -1033,18 +980,13 @@
                     expenses: payload.expenses || {},
                     credentials: payload.credentials || { user: 'admin', pass: '1234' },
                     updatedAt: new Date().toISOString()
-                };
-                await setDoc(stateDocRef, meta);
+                });
 
                 if (badge) badge.innerHTML = `<i class="fa-solid fa-cloud text-emerald-400"></i> <span>متزامن (${recs.length})</span>`;
-                if (typeof window.showToast === 'function' && recs.length > 0) {
-                    window.showToast(`تم حفظ ومزامنة ${recs.length} سجل على السحابة بنجاح`);
-                }
             } catch (err) {
-                console.error('Cloud save error:', err);
                 if (badge) badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-400"></i> <span>فشل الرفع</span>`;
                 if (typeof window.showToast === 'function') {
-                    window.showToast('حدث خطأ أثناء الرفع للسحابة: ' + (err.message || err), 'error');
+                    window.showToast('حدث خطأ أثناء الرفع للسحابة', 'error');
                 }
             } finally {
                 isSavingToCloud = false;
@@ -1053,9 +995,6 @@
     </script>
 
     <script>
-        // =========================================================================
-        // 1. STORAGE KEYS & STATE (No internal savedStats/savedReports bloat)
-        // =========================================================================
         const KEYS = {
             records: 'to_hyd_records_v3',
             dividers: 'to_hyd_dividers_v3',
@@ -1071,17 +1010,6 @@
             methods: ['لم يتم الدفع', 'كاش', 'إنستاباي', 'إنستاباي ورشة']
         };
 
-        const initialMockRecords = [
-            { id: 1001, date: '2026-12-03', client: 'شركة النيل للمقاولات', pump: 'A10VSO45', equipment: 'حفار كوماتسو', stage: 'مرحلة (1-Stage)', tester: 'م/ عمرو', tech: 'مصطفى', amount: 3000, status: 'تم الدفع', paidAmount: 3000, method: 'كاش', reportPath: 'Nile_A10VSO45.pdf', notes: 'تم التسليم' },
-            { id: 1002, date: '2026-12-08', client: 'الأندلس للهيدروليك', pump: 'K3V112DT', equipment: 'حفار هيونداي', stage: 'مرحلتين (2-Stage)', tester: 'محمود', tech: 'بوجي', amount: 5500, status: 'دفع جزئي', paidAmount: 2500, method: 'إنستاباي', reportPath: '', notes: 'باقي 3000 عند الاستلام' },
-            { id: 1003, date: '2026-12-12', client: 'المصرية للتعمير', pump: 'A4VG125', equipment: 'مضخة خرسانة', stage: '3 مراحل (3-Stage)', tester: 'م/ عمرو', tech: 'حلواني', amount: 7500, status: 'لم يتم الدفع', paidAmount: 0, method: 'لم يتم الدفع', reportPath: '', notes: 'انتظار أمر دفع' },
-            { id: 1004, date: '2026-11-18', client: 'ورشة الأمل', pump: 'HPV135', equipment: 'لودر كاتربيلر', stage: 'مرحلتين (2-Stage)', tester: 'محمود', tech: 'محمد أشرف', amount: 4500, status: 'تم الدفع', paidAmount: 4500, method: 'إنستاباي ورشة', reportPath: 'Amal_HPV135.pdf', notes: '' }
-        ];
-
-        const initialMockDividers = [
-            { id: 'div-1', title: 'نهاية شهر نوفمبر 2026', date: '2026-11-30', position: 'after' }
-        ];
-
         let records = [], dividers = [], lists = {}, expenses = {};
         let appCredentials = { user: 'admin', pass: '1234' };
         let pendingExcelRecords = [], excludedExcelRows = [];
@@ -1090,17 +1018,14 @@
 
         function loadState() {
             const r = localStorage.getItem(KEYS.records);
-            records = r !== null ? JSON.parse(r) : [...initialMockRecords];
+            records = r ? JSON.parse(r) : [];
             const d = localStorage.getItem(KEYS.dividers);
-            dividers = d !== null ? JSON.parse(d) : [...initialMockDividers];
+            dividers = d ? JSON.parse(d) : [];
             lists = JSON.parse(localStorage.getItem(KEYS.lists) || 'null') || JSON.parse(JSON.stringify(defaultLists));
             if (!lists.methods.includes('لم يتم الدفع')) lists.methods.unshift('لم يتم الدفع');
             expenses = JSON.parse(localStorage.getItem(KEYS.expenses) || '{}');
             const savedAuth = JSON.parse(localStorage.getItem(KEYS.auth) || 'null');
             if (savedAuth && savedAuth.user && savedAuth.pass) appCredentials = savedAuth;
-            // Clean up legacy internal bloat keys if present
-            localStorage.removeItem('to_hyd_saved_stats_v3');
-            localStorage.removeItem('to_hyd_saved_reports_v3');
         }
 
         function saveState() {
@@ -1135,7 +1060,7 @@
                 dividers = data.dividers;
                 localStorage.setItem(KEYS.dividers, JSON.stringify(dividers));
             }
-            if (data.lists) {
+            if (data.lists && Object.keys(data.lists).length) {
                 lists = data.lists;
                 localStorage.setItem(KEYS.lists, JSON.stringify(lists));
                 populateAllDropdowns();
@@ -1186,49 +1111,7 @@
             showToast('تم تحديث بيانات الدخول ومزامنتها بنجاح');
         }
 
-        // =========================================================================
-        // 2. INIT & HELPERS
-        // =========================================================================
-        function handleLogoError(imgEl) {
-            if (!imgEl) return;
-            const tried = imgEl.getAttribute('data-fallback-tried') || '0';
-            if (tried === '0') {
-                imgEl.setAttribute('data-fallback-tried', '1');
-                imgEl.src = 'logo.png.png';
-                return;
-            }
-            imgEl.classList.add('hidden');
-        }
-        window.handleLogoError = handleLogoError;
-
-        function setupPwaManifest() {
-            try {
-                const baseUrl = window.location.href.split('#')[0].split('?')[0];
-                const baseDir = baseUrl.endsWith('/') ? baseUrl : baseUrl.substring(0, baseUrl.lastIndexOf('/') + 1);
-                const iconUrl = baseDir + 'logo.png?v=2';
-                const manifest = {
-                    name: 'TO Hydraulics',
-                    short_name: 'TO Hydraulics',
-                    start_url: baseUrl,
-                    scope: baseDir,
-                    display: 'standalone',
-                    background_color: '#0f172a',
-                    theme_color: '#0f172a',
-                    icons: [
-                        { src: iconUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-                        { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-                    ]
-                };
-                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-                const link = document.getElementById('pwaManifestLink');
-                if (link) link.href = URL.createObjectURL(blob);
-            } catch (e) {
-                console.warn('PWA manifest setup skipped:', e);
-            }
-        }
-
         window.onload = function() {
-            setupPwaManifest();
             loadState();
             initQuickAmounts();
             initMonthSelect();
@@ -1240,9 +1123,7 @@
             handleStatusChange();
             handleMethodColor();
             updateGlobalUI();
-            if (typeof window.cloudSyncInit === 'function') {
-                window.cloudSyncInit();
-            }
+            if (typeof window.cloudSyncInit === 'function') window.cloudSyncInit();
         };
 
         function initQuickAmounts() {
@@ -1332,9 +1213,6 @@
             document.getElementById('entryFormCard').scrollIntoView({ behavior: 'smooth' });
         }
 
-        // =========================================================================
-        // 3. FORM HELPERS, DROPDOWN OPTIONS & NORMALIZATION UTILITIES
-        // =========================================================================
         function formatMoney(val) {
             return (Number(val) || 0).toLocaleString('en-US') + ' ج.م';
         }
@@ -1399,24 +1277,18 @@
         function calcRemaining() {
             const amt = Number(document.getElementById('f_amount').value) || 0;
             const paid = Number(document.getElementById('f_paidAmount').value) || 0;
-            const rem = Math.max(0, amt - paid);
             const disp = document.getElementById('f_remainingDisplay');
-            if (disp) disp.textContent = rem.toLocaleString('en-US');
+            if (disp) disp.textContent = Math.max(0, amt - paid).toLocaleString('en-US');
         }
 
         function handleStatusChange() {
             const sel = document.getElementById('f_status');
             if (!sel) return;
-            const val = sel.value;
-            const kind = normalizePaymentStatus(val);
-            sel.className = `w-full rounded-xl border-2 px-3 py-2 text-sm font-bold focus:outline-none transition ${getStatusClass(val)}`;
+            const kind = normalizePaymentStatus(sel.value);
+            sel.className = `w-full rounded-xl border-2 px-3 py-2 text-sm font-bold focus:outline-none transition ${getStatusClass(sel.value)}`;
             const partialBox = document.getElementById('partialBox');
-            if (partialBox) {
-                partialBox.classList.toggle('hidden', kind !== 'partial');
-            }
-            if (kind === 'partial') {
-                calcRemaining();
-            }
+            if (partialBox) partialBox.classList.toggle('hidden', kind !== 'partial');
+            if (kind === 'partial') calcRemaining();
         }
 
         function handleMethodColor() {
@@ -1442,10 +1314,7 @@
 
         function confirmAddOption() {
             const val = (document.getElementById('addOptionInput').value || '').trim();
-            if (!val) {
-                showToast('يرجى إدخال قيمة صحيحة', 'error');
-                return;
-            }
+            if (!val) return showToast('يرجى إدخال قيمة صحيحة', 'error');
             if (!lists[activeAddOptionKey]) lists[activeAddOptionKey] = [];
             if (!lists[activeAddOptionKey].includes(val)) {
                 lists[activeAddOptionKey].push(val);
@@ -1502,20 +1371,16 @@
                 showToast('جاري تجهيز وتحميل ملف PDF...', 'info');
                 const noPrintEls = printArea.querySelectorAll('.no-print');
                 const printOnlyEls = printArea.querySelectorAll('.print-only');
-                noPrintEls.forEach(el => el.dataset.prevDisplay = el.style.display || '');
-                noPrintEls.forEach(el => el.style.setProperty('display', 'none', 'important'));
-                printOnlyEls.forEach(el => el.dataset.prevDisplay = el.style.display || '');
-                printOnlyEls.forEach(el => el.style.setProperty('display', 'block', 'important'));
+                noPrintEls.forEach(el => { el.dataset.prevDisplay = el.style.display || ''; el.style.setProperty('display', 'none', 'important'); });
+                printOnlyEls.forEach(el => { el.dataset.prevDisplay = el.style.display || ''; el.style.setProperty('display', 'block', 'important'); });
 
-                const opt = {
+                html2pdf().set({
                     margin: [8, 8, 8, 8],
-                    filename: filename,
+                    filename,
                     image: { type: 'jpeg', quality: 0.98 },
                     html2canvas: { scale: 2, useCORS: true, logging: false },
                     jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
-                };
-
-                html2pdf().set(opt).from(printArea).save().then(() => {
+                }).from(printArea).save().then(() => {
                     noPrintEls.forEach(el => el.style.display = el.dataset.prevDisplay || '');
                     printOnlyEls.forEach(el => el.style.display = el.dataset.prevDisplay || '');
                     showToast(`تم تحميل ${filename} بنجاح`);
@@ -1547,9 +1412,7 @@
                 stage: document.getElementById('f_stage').value,
                 tester: document.getElementById('f_tester').value,
                 tech: document.getElementById('f_tech').value,
-                amount,
-                status,
-                paidAmount,
+                amount, status, paidAmount,
                 method: document.getElementById('f_method').value,
                 reportPath: document.getElementById('f_reportPath').value,
                 notes: document.getElementById('f_notes').value.trim()
@@ -1621,7 +1484,7 @@
             const title = document.getElementById('div_title').value.trim();
             const date = document.getElementById('div_date').value;
             const position = document.getElementById('div_position').value;
-            if (!title || !date) { showToast('يرجى كتابة عنوان الفاصل وتاريخه', 'error'); return; }
+            if (!title || !date) return showToast('يرجى كتابة عنوان الفاصل وتاريخه', 'error');
             dividers.push({ id: 'div-' + Date.now(), title, date, position });
             document.getElementById('div_title').value = '';
             closeModal('dividerModal');
@@ -1637,28 +1500,18 @@
             });
         }
 
-        // =========================================================================
-        // 4. GLOBAL UI & RECORDS TABLE
-        // =========================================================================
         function updateGlobalUI() {
             const totalPumps = records.length;
             const now = new Date();
             const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
             const monthRecords = records.filter(r => normalizeIsoDate(r.date).startsWith(curMonth));
-            const monthPumps = monthRecords.length;
-            const monthRev = monthRecords.reduce((s, r) => s + (Number(r.amount) || 0), 0);
-            const monthOverdue = monthRecords.reduce((s, r) => s + getRecordRemaining(r), 0);
-
             document.getElementById('hdrTotalPumps').textContent = totalPumps.toLocaleString();
-            document.getElementById('hdrMonthPumps').textContent = monthPumps.toLocaleString();
+            document.getElementById('hdrMonthPumps').textContent = monthRecords.length.toLocaleString();
             document.getElementById('hdrRevMonthBadge').textContent = curMonth;
             document.getElementById('hdrOverdueMonthBadge').textContent = curMonth;
-            document.getElementById('hdrTotalRev').textContent = monthRev.toLocaleString() + ' ج';
-            document.getElementById('hdrTotalOverdue').textContent = monthOverdue.toLocaleString() + ' ج';
-
-            const ovCount = records.filter(r => normalizePaymentStatus(r.status) !== 'paid').length;
-            document.getElementById('overdueBadgeCount').textContent = ovCount;
-
+            document.getElementById('hdrTotalRev').textContent = monthRecords.reduce((s, r) => s + (Number(r.amount) || 0), 0).toLocaleString() + ' ج';
+            document.getElementById('hdrTotalOverdue').textContent = monthRecords.reduce((s, r) => s + getRecordRemaining(r), 0).toLocaleString() + ' ج';
+            document.getElementById('overdueBadgeCount').textContent = records.filter(r => normalizePaymentStatus(r.status) !== 'paid').length;
             refreshAutocomplete();
             renderRecordsTable();
             if (!document.getElementById('tab-overdue').classList.contains('hidden')) renderOverdueTab();
@@ -1673,7 +1526,6 @@
                 const matchSt = !stF || r.status === stF;
                 return matchQ && matchSt;
             });
-
             document.getElementById('recordsCountLabel').textContent = filteredRecs.length;
 
             const combined = [
@@ -1681,36 +1533,19 @@
                 ...(!q && !stF ? dividers.map(d => ({ ...d, _isDivider: true, _sortRank: d.position === 'after' ? 2 : 0 })) : [])
             ].sort((a, b) => {
                 const cmp = (b.date || '').localeCompare(a.date || '');
-                if (cmp !== 0) return cmp;
-                return b._sortRank - a._sortRank;
+                return cmp !== 0 ? cmp : b._sortRank - a._sortRank;
             });
 
             const tbody = document.getElementById('recordsTableBody');
-            if (combined.length === 0) {
+            if (!combined.length) {
                 tbody.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-slate-400 font-bold">لا توجد سجلات مطابقة</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = combined.map(item => {
                 if (item._isDivider) {
-                    return `
-                        <tr class="bg-indigo-100/90 border-y-2 border-indigo-400">
-                            <td colspan="11" class="px-4 py-2 text-indigo-950 font-extrabold text-xs sm:text-sm">
-                                <div class="flex items-center justify-between">
-                                    <span class="flex items-center gap-2">
-                                        <i class="fa-solid fa-grip-lines text-indigo-600"></i>
-                                        <span>${item.title}</span>
-                                        <span class="text-[11px] font-bold text-indigo-700 bg-white/80 px-2 py-0.5 rounded-full">${item.date}</span>
-                                    </span>
-                                    <button onclick="deleteDivider('${item.id}')" class="no-print text-rose-600 hover:bg-rose-100 px-2 py-1 rounded-lg text-xs font-bold transition">
-                                        <i class="fa-solid fa-trash"></i> حذف الفاصل
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    `;
+                    return `<tr class="bg-indigo-100/90 border-y-2 border-indigo-400"><td colspan="11" class="px-4 py-2 text-indigo-950 font-extrabold text-xs sm:text-sm"><div class="flex items-center justify-between"><span class="flex items-center gap-2"><i class="fa-solid fa-grip-lines text-indigo-600"></i><span>${item.title}</span><span class="text-[11px] font-bold text-indigo-700 bg-white/80 px-2 py-0.5 rounded-full">${item.date}</span></span><button onclick="deleteDivider('${item.id}')" class="no-print text-rose-600 hover:bg-rose-100 px-2 py-1 rounded-lg text-xs font-bold transition"><i class="fa-solid fa-trash"></i> حذف الفاصل</button></div></td></tr>`;
                 }
-
                 const stClass = getStatusClass(item.status);
                 const mClass = getMethodClass(item.method);
                 const rem = item.status === 'دفع جزئي' ? Math.max(0, (Number(item.amount) || 0) - (Number(item.paidAmount) || 0)) : 0;
@@ -1718,45 +1553,25 @@
                     ? `<span title="${item.reportPath}" class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-lg"><i class="fa-solid fa-file-pdf"></i> مرفق</span>`
                     : `<span class="text-slate-300">—</span>`;
 
-                return `
-                    <tr class="hover:bg-slate-50 transition">
-                        <td class="px-3 py-2.5 whitespace-nowrap font-bold text-slate-700">${item.date}</td>
-                        <td class="px-3 py-2.5 whitespace-nowrap font-extrabold">
-                            <span class="px-2 py-0.5 rounded-lg border ${stClass}">${item.client}</span>
-                        </td>
-                        <td class="px-3 py-2.5 whitespace-nowrap">
-                            <div class="font-bold text-slate-800">${item.pump}</div>
-                            <div class="text-[11px] text-slate-500">${item.equipment || '—'}</div>
-                        </td>
-                        <td class="px-3 py-2.5 whitespace-nowrap text-xs font-semibold text-slate-600">${item.stage}</td>
-                        <td class="px-3 py-2.5 whitespace-nowrap font-extrabold text-slate-900">
-                            ${Number(item.amount || 0).toLocaleString()}
-                            ${item.status === 'دفع جزئي' ? `<div class="text-[10px] text-blue-700">متبقي: ${rem.toLocaleString()}</div>` : ''}
-                        </td>
-                        <td class="px-3 py-2.5 whitespace-nowrap">
-                            <span class="px-2 py-0.5 rounded-full text-xs font-bold border ${stClass}">${item.status}</span>
-                        </td>
-                        <td class="px-3 py-2.5 whitespace-nowrap">
-                            <span class="px-2 py-0.5 rounded-full text-xs font-bold border ${mClass}">${item.method || 'لم يتم الدفع'}</span>
-                        </td>
-                        <td class="px-3 py-2.5 whitespace-nowrap">
-                            <div class="font-bold text-slate-800 text-xs">${item.tester}</div>
-                            <div class="text-[11px] text-slate-500">${item.tech}</div>
-                        </td>
-                        <td class="px-3 py-2.5 text-center">${pdfHtml}</td>
-                        <td class="px-3 py-2.5 max-w-[180px] truncate text-xs text-slate-600" title="${item.notes || ''}">${item.notes || '—'}</td>
-                        <td class="px-3 py-2.5 whitespace-nowrap text-center no-print">
-                            <button onclick="editRecord(${item.id})" class="text-blue-600 hover:bg-blue-50 p-1.5 rounded-lg" title="تعديل"><i class="fa-solid fa-pen"></i></button>
-                            <button onclick="deleteRecord(${item.id})" class="text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg" title="حذف"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                `;
+                return `<tr class="hover:bg-slate-50 transition">
+                    <td class="px-3 py-2.5 whitespace-nowrap font-bold text-slate-700">${item.date}</td>
+                    <td class="px-3 py-2.5 whitespace-nowrap font-extrabold"><span class="px-2 py-0.5 rounded-lg border ${stClass}">${item.client}</span></td>
+                    <td class="px-3 py-2.5 whitespace-nowrap"><div class="font-bold text-slate-800">${item.pump}</div><div class="text-[11px] text-slate-500">${item.equipment || '—'}</div></td>
+                    <td class="px-3 py-2.5 whitespace-nowrap text-xs font-semibold text-slate-600">${item.stage}</td>
+                    <td class="px-3 py-2.5 whitespace-nowrap font-extrabold text-slate-900">${Number(item.amount || 0).toLocaleString()}${item.status === 'دفع جزئي' ? `<div class="text-[10px] text-blue-700">متبقي: ${rem.toLocaleString()}</div>` : ''}</td>
+                    <td class="px-3 py-2.5 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-xs font-bold border ${stClass}">${item.status}</span></td>
+                    <td class="px-3 py-2.5 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-xs font-bold border ${mClass}">${item.method || 'لم يتم الدفع'}</span></td>
+                    <td class="px-3 py-2.5 whitespace-nowrap"><div class="font-bold text-slate-800 text-xs">${item.tester}</div><div class="text-[11px] text-slate-500">${item.tech}</div></td>
+                    <td class="px-3 py-2.5 text-center">${pdfHtml}</td>
+                    <td class="px-3 py-2.5 max-w-[180px] truncate text-xs text-slate-600" title="${item.notes || ''}">${item.notes || '—'}</td>
+                    <td class="px-3 py-2.5 whitespace-nowrap text-center no-print">
+                        <button onclick="editRecord(${item.id})" class="text-blue-600 hover:bg-blue-50 p-1.5 rounded-lg" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="deleteRecord(${item.id})" class="text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg" title="حذف"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
             }).join('');
         }
 
-        // =========================================================================
-        // 5. OVERDUE REPORT (Safe Date Filtering, Never Drops Missing Dates)
-        // =========================================================================
         function clearOverdueFilters() {
             document.getElementById('ov_dateFrom').value = '';
             document.getElementById('ov_dateTo').value = '';
@@ -1775,10 +1590,7 @@
                 const recIso = normalizeIsoDate(r.date);
                 if (dFrom && recIso && recIso < dFrom) return false;
                 if (dTo && recIso && recIso > dTo) return false;
-                if (cF) {
-                    const hay = `${r.client || ''} ${r.pump || ''} ${r.equipment || ''}`.toLowerCase();
-                    if (!hay.includes(cF)) return false;
-                }
+                if (cF && !`${r.client || ''} ${r.pump || ''} ${r.equipment || ''}`.toLowerCase().includes(cF)) return false;
                 return true;
             });
 
@@ -1787,9 +1599,8 @@
                 const a = Number(r.amount) || 0;
                 const kind = normalizePaymentStatus(r.status);
                 tAll += a;
-                if (kind === 'paid') {
-                    tPaid += a;
-                } else if (kind === 'partial') {
+                if (kind === 'paid') tPaid += a;
+                else if (kind === 'partial') {
                     const p = Math.min(a, Math.max(0, Number(r.paidAmount) || 0));
                     tPartPaid += p;
                     tRem += Math.max(0, a - p);
@@ -1819,35 +1630,28 @@
 
             let grand = 0;
             const tbody = document.getElementById('overdueTableBody');
-            if (!rows.length) {
-                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-500 font-bold">لا توجد سجلات مطابقة للفلتر المحدد</td></tr>`;
-            } else {
-                tbody.innerHTML = rows.map(r => {
+            tbody.innerHTML = !rows.length
+                ? `<tr><td colspan="7" class="text-center py-8 text-slate-500 font-bold">لا توجد سجلات مطابقة للفلتر المحدد</td></tr>`
+                : rows.map(r => {
                     const amt = Number(r.amount) || 0;
                     const kind = normalizePaymentStatus(r.status);
                     const paid = kind === 'paid' ? amt : (kind === 'partial' ? Math.min(amt, Math.max(0, Number(r.paidAmount) || 0)) : 0);
                     const due = Math.max(0, amt - paid);
                     grand += due;
                     const sc = getStatusClass(r.status);
-                    return `
-                        <tr class="hover:bg-slate-50">
-                            <td class="px-4 py-2.5 font-bold">${r.date || 'بدون تاريخ'}</td>
-                            <td class="px-4 py-2.5 font-extrabold"><span class="px-2 py-0.5 rounded border ${sc}">${r.client || '—'}</span></td>
-                            <td class="px-4 py-2.5"><strong>${r.pump || '—'}</strong> <span class="text-xs text-slate-500">${r.equipment || ''}</span></td>
-                            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-bold border ${sc}">${r.status}</span></td>
-                            <td class="px-4 py-2.5 font-bold">${amt.toLocaleString()}</td>
-                            <td class="px-4 py-2.5 text-emerald-700 font-bold">${paid.toLocaleString()}</td>
-                            <td class="px-4 py-2.5 text-rose-600 font-extrabold">${due.toLocaleString()} ج.م</td>
-                        </tr>
-                    `;
+                    return `<tr class="hover:bg-slate-50">
+                        <td class="px-4 py-2.5 font-bold">${r.date || 'بدون تاريخ'}</td>
+                        <td class="px-4 py-2.5 font-extrabold"><span class="px-2 py-0.5 rounded border ${sc}">${r.client || '—'}</span></td>
+                        <td class="px-4 py-2.5"><strong>${r.pump || '—'}</strong> <span class="text-xs text-slate-500">${r.equipment || ''}</span></td>
+                        <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-bold border ${sc}">${r.status}</span></td>
+                        <td class="px-4 py-2.5 font-bold">${amt.toLocaleString()}</td>
+                        <td class="px-4 py-2.5 text-emerald-700 font-bold">${paid.toLocaleString()}</td>
+                        <td class="px-4 py-2.5 text-rose-600 font-extrabold">${due.toLocaleString()} ج.م</td>
+                    </tr>`;
                 }).join('');
-            }
             document.getElementById('overdueGrandTotal').textContent = formatMoney(grand);
         }
 
-        // =========================================================================
-        // 6. FLEXIBLE STATISTICS (Unchecked Custom Months & Years by Default)
-        // =========================================================================
         function setStatViewMode(mode) {
             statViewMode = mode;
             ['table', 'chart', 'both'].forEach(m => {
@@ -1861,19 +1665,13 @@
 
         function applyStatYearQuick() {
             const y = document.getElementById('statYearSelect').value;
-            if (y === 'all') {
-                document.getElementById('statDateFrom').value = '';
-                document.getElementById('statDateTo').value = '';
-            } else {
-                document.getElementById('statDateFrom').value = `${y}-01-01`;
-                document.getElementById('statDateTo').value = `${y}-12-31`;
-            }
+            document.getElementById('statDateFrom').value = y === 'all' ? '' : `${y}-01-01`;
+            document.getElementById('statDateTo').value = y === 'all' ? '' : `${y}-12-31`;
             renderDynamicStats();
         }
 
         function handleStatGroupChange() {
-            const g = document.getElementById('statGroupBy').value;
-            const isCustom = g === 'custom_months';
+            const isCustom = document.getElementById('statGroupBy').value === 'custom_months';
             document.getElementById('customMonthsBox').classList.toggle('hidden', !isCustom);
             if (isCustom) buildCustomSelectorsUnchecked();
             renderDynamicStats();
@@ -1886,17 +1684,13 @@
 
             document.getElementById('yearsCheckboxesContainer').innerHTML = years.map(y => `
                 <label class="inline-flex items-center gap-1.5 bg-white border border-blue-200 rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer">
-                    <input type="checkbox" value="${y}" onchange="renderDynamicStats()" class="accent-blue-600 stat-year-cb">
-                    <span>${y}</span>
-                </label>
-            `).join('');
+                    <input type="checkbox" value="${y}" onchange="renderDynamicStats()" class="accent-blue-600 stat-year-cb"><span>${y}</span>
+                </label>`).join('');
 
             document.getElementById('monthsCheckboxesContainer').innerHTML = months.map(m => `
                 <label class="inline-flex items-center gap-1.5 bg-white border border-blue-200 rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer">
-                    <input type="checkbox" value="${m}" onchange="renderDynamicStats()" class="accent-blue-600 stat-month-cb">
-                    <span>${m}</span>
-                </label>
-            `).join('');
+                    <input type="checkbox" value="${m}" onchange="renderDynamicStats()" class="accent-blue-600 stat-month-cb"><span>${m}</span>
+                </label>`).join('');
         }
 
         function clearCustomMonthSelection() {
@@ -1908,48 +1702,40 @@
             const g = document.getElementById('statGroupBy').value;
             const dFrom = normalizeIsoDate(document.getElementById('statDateFrom').value);
             const dTo = normalizeIsoDate(document.getElementById('statDateTo').value);
-
             const map = {};
+
             if (g === 'custom_months') {
                 const selectedYears = [...document.querySelectorAll('.stat-year-cb:checked')].map(i => i.value);
                 const selectedMonths = [...document.querySelectorAll('.stat-month-cb:checked')].map(i => i.value);
-
                 if (!selectedYears.length && !selectedMonths.length) {
-                    return { groupBy: g, dFrom, dTo, entries: [], emptyPrompt: 'يرجى تحديد سنة واحدة أو شهر واحد على الأقل من الخانات أعلاه لبدء المقارنة.' };
+                    return { groupBy: g, dFrom, dTo, entries: [], emptyPrompt: 'يرجى تحديد سنة أو شهر واحد على الأقل للمقارنة.' };
                 }
-
                 const targetMonths = new Set(selectedMonths);
                 records.forEach(r => {
                     const iso = normalizeIsoDate(r.date);
                     if (!iso) return;
-                    const yr = iso.slice(0, 4);
-                    const ym = iso.slice(0, 7);
+                    const yr = iso.slice(0, 4), ym = iso.slice(0, 7);
                     if (selectedYears.includes(yr) || targetMonths.has(ym)) {
                         if (!map[ym]) map[ym] = { count: 0, rev: 0 };
                         map[ym].count++;
                         map[ym].rev += (Number(r.amount) || 0);
                     }
                 });
-                const entries = Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
-                return { groupBy: g, dFrom, dTo, entries, emptyPrompt: 'لا توجد بيانات مسجلة للأشهر أو السنوات المحددة.' };
+                return { groupBy: g, dFrom, dTo, entries: Object.entries(map).sort((a, b) => a[0].localeCompare(b[0])), emptyPrompt: 'لا توجد بيانات مسجلة للأشهر المحددة.' };
             }
 
-            const filtered = records.filter(r => {
+            records.filter(r => {
                 const iso = normalizeIsoDate(r.date);
                 if (dFrom && iso && iso < dFrom) return false;
                 if (dTo && iso && iso > dTo) return false;
                 return true;
-            });
-
-            filtered.forEach(r => {
+            }).forEach(r => {
                 const k = r[g] || 'غير محدد';
                 if (!map[k]) map[k] = { count: 0, rev: 0 };
                 map[k].count++;
                 map[k].rev += (Number(r.amount) || 0);
             });
-
-            const entries = Object.entries(map).sort((a, b) => b[1].count - a[1].count);
-            return { groupBy: g, dFrom, dTo, entries, emptyPrompt: 'لا توجد بيانات مطابقة.' };
+            return { groupBy: g, dFrom, dTo, entries: Object.entries(map).sort((a, b) => b[1].count - a[1].count), emptyPrompt: 'لا توجد بيانات مطابقة.' };
         }
 
         function renderDynamicStats() {
@@ -1966,90 +1752,44 @@
                     <td class="px-4 py-2.5 font-extrabold">${k}</td>
                     <td class="px-4 py-2.5 text-center font-bold text-blue-700">${v.count}</td>
                     <td class="px-4 py-2.5 text-center font-extrabold text-emerald-700">${v.rev.toLocaleString()} ج.م</td>
-                </tr>
-            `).join('') : `<tr><td colspan="3" class="text-center py-6 text-slate-500 font-bold">${emptyPrompt}</td></tr>`;
+                </tr>`).join('') : `<tr><td colspan="3" class="text-center py-6 text-slate-500 font-bold">${emptyPrompt}</td></tr>`;
 
             if (countChartInstance) countChartInstance.destroy();
             if (revenueChartInstance) revenueChartInstance.destroy();
 
-            const barPalette = [
-                '#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
-                '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#6366f1',
-                '#14b8a6', '#e11d48', '#0ea5e9', '#a855f7', '#22c55e'
-            ];
+            const barPalette = ['#2563eb','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#ec4899','#84cc16','#f97316','#6366f1','#14b8a6','#e11d48'];
             const barColors = labels.map((_, idx) => barPalette[idx % barPalette.length]);
             const pluginsList = typeof ChartDataLabels !== 'undefined' ? [ChartDataLabels] : [];
 
-            countChartInstance = new Chart(document.getElementById('countChart'), {
-                type: 'bar',
-                plugins: pluginsList,
-                data: {
-                    labels,
-                    datasets: [{
-                        label: 'عدد الطلمبات',
-                        data: counts,
-                        backgroundColor: barColors,
-                        borderRadius: 6
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    animation: false,
-                    layout: { padding: { top: 24 } },
-                    plugins: {
-                        legend: { display: false },
-                        datalabels: {
-                            anchor: 'end',
-                            align: 'top',
-                            color: '#0f172a',
-                            font: { weight: 'bold', size: 11, family: 'Cairo' },
-                            formatter: (val) => val.toLocaleString('en-US')
-                        }
-                    },
-                    scales: {
-                        y: { beginAtZero: true }
+            const makeOpts = (size) => ({
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                layout: { padding: { top: 24 } },
+                plugins: {
+                    legend: { display: false },
+                    datalabels: {
+                        anchor: 'end', align: 'top', color: '#0f172a',
+                        font: { weight: 'bold', size, family: 'Cairo' },
+                        formatter: (val) => val.toLocaleString('en-US')
                     }
-                }
+                },
+                scales: { y: { beginAtZero: true } }
+            });
+
+            countChartInstance = new Chart(document.getElementById('countChart'), {
+                type: 'bar', plugins: pluginsList,
+                data: { labels, datasets: [{ label: 'عدد الطلمبات', data: counts, backgroundColor: barColors, borderRadius: 6 }] },
+                options: makeOpts(11)
             });
 
             revenueChartInstance = new Chart(document.getElementById('revenueChart'), {
-                type: 'bar',
-                plugins: pluginsList,
-                data: {
-                    labels,
-                    datasets: [{
-                        label: 'الإيراد (ج.م)',
-                        data: revs,
-                        backgroundColor: barColors,
-                        borderRadius: 6
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    animation: false,
-                    layout: { padding: { top: 24 } },
-                    plugins: {
-                        legend: { display: false },
-                        datalabels: {
-                            anchor: 'end',
-                            align: 'top',
-                            color: '#0f172a',
-                            font: { weight: 'bold', size: 10, family: 'Cairo' },
-                            formatter: (val) => val.toLocaleString('en-US')
-                        }
-                    },
-                    scales: {
-                        y: { beginAtZero: true }
-                    }
-                }
+                type: 'bar', plugins: pluginsList,
+                data: { labels, datasets: [{ label: 'الإيراد (ج.م)', data: revs, backgroundColor: barColors, borderRadius: 6 }] },
+                options: makeOpts(10)
             });
         }
 
-        // =========================================================================
-        // 7. MONTHLY / CUSTOM REPORT
-        // =========================================================================
         function handleReportModeChange() {
             const mode = document.getElementById('mr_mode').value;
             document.getElementById('mr_monthBox').classList.toggle('hidden', mode !== 'month');
@@ -2060,16 +1800,13 @@
         function getReportScope() {
             const mode = document.getElementById('mr_mode').value;
             if (mode === 'month') {
-                const m = document.getElementById('mr_month').value;
-                const y = document.getElementById('mr_year').value;
-                const key = `${y}-${m}`;
+                const key = `${document.getElementById('mr_year').value}-${document.getElementById('mr_month').value}`;
                 return { key, label: `شهر ${key}`, filtered: records.filter(r => normalizeIsoDate(r.date).startsWith(key)) };
             }
             const f = normalizeIsoDate(document.getElementById('mr_dateFrom').value);
             const t = normalizeIsoDate(document.getElementById('mr_dateTo').value);
-            const key = `custom_${f || 'start'}_${t || 'end'}`;
             return {
-                key,
+                key: `custom_${f || 'start'}_${t || 'end'}`,
                 label: `من ${f || 'البداية'} إلى ${t || 'اليوم'}`,
                 filtered: records.filter(r => {
                     const iso = normalizeIsoDate(r.date);
@@ -2083,12 +1820,11 @@
         function renderMonthlyReport() {
             const scope = getReportScope();
             const filtered = scope.filtered;
-            const totalPumps = filtered.length;
             const totalRev = filtered.reduce((s, r) => s + (Number(r.amount) || 0), 0);
             const exp = Number(expenses[scope.key]) || 0;
 
             document.getElementById('printReportPeriodText').textContent = `الفترة: ${scope.label} | تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}`;
-            document.getElementById('mr_totalPumps').textContent = totalPumps;
+            document.getElementById('mr_totalPumps').textContent = filtered.length;
             document.getElementById('mr_revenue').textContent = formatMoney(totalRev);
             document.getElementById('mr_expenses').value = exp;
             document.getElementById('mr_netProfit').textContent = formatMoney(totalRev - exp);
@@ -2110,8 +1846,7 @@
                     <td class="px-4 py-2 text-center">${st.s2}</td>
                     <td class="px-4 py-2 text-center">${st.s3}</td>
                     <td class="px-4 py-2 text-center font-extrabold bg-slate-50 text-blue-700">${st.total}</td>
-                </tr>
-            `).join('') : `<tr><td colspan="5" class="text-center py-5 text-slate-400">لا توجد اختبارات في هذه الفترة</td></tr>`;
+                </tr>`).join('') : `<tr><td colspan="5" class="text-center py-5 text-slate-400">لا توجد اختبارات في هذه الفترة</td></tr>`;
 
             const renderTop5 = (field, bodyId) => {
                 const m = {};
@@ -2128,8 +1863,7 @@
                         <td class="px-3 py-2 font-extrabold text-slate-800">${k}</td>
                         <td class="px-3 py-2 text-center font-bold text-blue-700">${v.count}</td>
                         <td class="px-3 py-2 text-center font-bold text-emerald-700">${v.rev.toLocaleString()} ج.م</td>
-                    </tr>
-                `).join('') : `<tr><td colspan="4" class="text-center py-4 text-slate-400">لا توجد بيانات</td></tr>`;
+                    </tr>`).join('') : `<tr><td colspan="4" class="text-center py-4 text-slate-400">لا توجد بيانات</td></tr>`;
             };
             renderTop5('pump', 'mr_topPumpsBody');
             renderTop5('client', 'mr_topClientsBody');
@@ -2142,17 +1876,8 @@
             renderMonthlyReport();
         }
 
-        // =========================================================================
-        // 8. EXCEL IMPORT (ALL DAYS + MIN DATE 2024-06-01 + DRY RUN)
-        // =========================================================================
         function normalizeHeader(str) {
-            return String(str || '')
-                .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-                .replace(/[أإآ]/g, 'ا')
-                .replace(/ة/g, 'ه')
-                .replace(/ى/g, 'ي')
-                .replace(/\s+/g, ' ')
-                .trim();
+            return String(str || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
         }
 
         function normalizeImportedPaymentStatus(raw) {
@@ -2160,55 +1885,36 @@
             if (!trimmed) return 'لم يتم الدفع';
             const lower = trimmed.toLowerCase();
             const norm = normalizeHeader(trimmed).toLowerCase();
-
             const unpaidTokens = ['-', '0', 'لا يوجد', 'لم يتم', 'غير مدفوع', 'اجل', 'معلق', 'pending', 'unpaid'];
-            if (unpaidTokens.includes(lower) || unpaidTokens.includes(norm) || norm.includes('لم يتم') || norm.includes('غير مدفوع')) {
-                return 'لم يتم الدفع';
-            }
-
-            if (norm.includes('جزئ') || lower.includes('partial')) {
-                return 'دفع جزئي';
-            }
-
-            const isNegated = norm.includes('لم') || norm.includes('غير');
-            if (!isNegated && (norm.includes('تم الدفع') || norm.includes('مدفوع') || norm.includes('خالص') || lower.includes('paid'))) {
-                return 'تم الدفع';
-            }
-
+            if (unpaidTokens.includes(lower) || unpaidTokens.includes(norm) || norm.includes('لم يتم') || norm.includes('غير مدفوع')) return 'لم يتم الدفع';
+            if (norm.includes('جزئ') || lower.includes('partial')) return 'دفع جزئي';
+            if (!(norm.includes('لم') || norm.includes('غير')) && (norm.includes('تم الدفع') || norm.includes('مدفوع') || norm.includes('خالص') || lower.includes('paid'))) return 'تم الدفع';
             return trimmed;
         }
 
         function findColumnIndex(headersNorm, candidates) {
             for (const cand of candidates) {
-                const normCand = normalizeHeader(cand).toLowerCase();
-                const exactIdx = headersNorm.findIndex(h => h.toLowerCase() === normCand);
+                const exactIdx = headersNorm.findIndex(h => h.toLowerCase() === normalizeHeader(cand).toLowerCase());
                 if (exactIdx !== -1) return exactIdx;
             }
             for (const cand of candidates) {
-                const normCand = normalizeHeader(cand).toLowerCase();
-                const partialIdx = headersNorm.findIndex(h => h.toLowerCase().includes(normCand));
+                const partialIdx = headersNorm.findIndex(h => h.toLowerCase().includes(normalizeHeader(cand).toLowerCase()));
                 if (partialIdx !== -1) return partialIdx;
             }
             return -1;
         }
 
         function getCell(row, idx) {
-            if (idx < 0 || !row || idx >= row.length) return '';
-            return row[idx];
+            return (idx < 0 || !row || idx >= row.length) ? '' : row[idx];
         }
 
         function parseExcelDate(val) {
             if (val === null || val === undefined || val === '') return '';
             if (typeof val === 'number' && val > 20000) {
-                const utcDays = Math.floor(val - 25569);
-                const d = new Date(utcDays * 86400 * 1000);
-                if (!isNaN(d.getTime())) {
-                    return d.toISOString().split('T')[0];
-                }
+                const d = new Date(Math.floor(val - 25569) * 86400 * 1000);
+                if (!isNaN(d.getTime())) return d.toISOString().split('T')[0];
             }
-            if (val instanceof Date && !isNaN(val.getTime())) {
-                return val.toISOString().split('T')[0];
-            }
+            if (val instanceof Date && !isNaN(val.getTime())) return val.toISOString().split('T')[0];
             return normalizeIsoDate(String(val));
         }
 
@@ -2223,27 +1929,20 @@
         function processExcelDryRun(input) {
             const file = input.files && input.files[0];
             if (!file) return;
-
             const minDate = normalizeIsoDate(document.getElementById('ex_minDate').value) || '2024-06-01';
             const reader = new FileReader();
 
             reader.onload = function(e) {
                 try {
-                    const data = new Uint8Array(e.target.result);
-                    const wb = XLSX.read(data, { type: 'array', cellDates: false });
+                    const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: false });
                     const sheetName = wb.SheetNames.find(n => n.toUpperCase().includes('ALL DAYS')) || wb.SheetNames[0];
-                    const ws = wb.Sheets[sheetName];
-                    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+                    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
 
-                    let headerRowIdx = -1;
+                    let headerRowIdx = 0;
                     for (let i = 0; i < Math.min(10, rows.length); i++) {
                         const rowStr = (rows[i] || []).map(c => normalizeHeader(c)).join(' ');
-                        if (rowStr.includes('التاريخ') && (rowStr.includes('العميل') || rowStr.includes('المبلغ'))) {
-                            headerRowIdx = i;
-                            break;
-                        }
+                        if (rowStr.includes('التاريخ') && (rowStr.includes('العميل') || rowStr.includes('المبلغ'))) { headerRowIdx = i; break; }
                     }
-                    if (headerRowIdx === -1) headerRowIdx = 0;
 
                     const headersNorm = (rows[headerRowIdx] || []).map(h => normalizeHeader(h));
                     const colIdx = {
@@ -2261,23 +1960,17 @@
                         reportPath: findColumnIndex(headersNorm, ['بيانات الطلمبه', 'التقرير'])
                     };
 
-                    const valid = [];
-                    const excluded = [];
-                    let olderCount = 0;
-                    let lastValidDate = '';
-
+                    const valid = [], excluded = [];
+                    let olderCount = 0, lastValidDate = '';
                     const separatorKeywords = ['نهاية الشهر', 'نهايه الشهر', 'بداية الشهر', 'بدايه الشهر', 'صيانة', 'صيانه', 'إجمالي', 'اجمالي'];
 
                     for (let r = headerRowIdx + 1; r < rows.length; r++) {
                         const row = rows[r];
-                        if (!row || row.every(c => String(c || '').trim() === '')) {
-                            continue;
-                        }
+                        if (!row || row.every(c => String(c || '').trim() === '')) continue;
 
                         const joined = row.map(c => String(c || '').trim()).filter(Boolean).join(' | ');
                         const rawClient = String(getCell(row, colIdx.client) || '').trim();
                         const rawPump = String(getCell(row, colIdx.pump) || '').trim();
-                        const rawDateCell = getCell(row, colIdx.date);
                         const amount = parseAmount(getCell(row, colIdx.amount));
 
                         if (separatorKeywords.some(kw => joined.includes(kw)) && !rawPump) {
@@ -2285,51 +1978,24 @@
                             continue;
                         }
 
-                        let isoDate = parseExcelDate(rawDateCell);
-                        if (!isoDate && lastValidDate && (rawClient || rawPump)) {
-                            isoDate = lastValidDate;
-                        }
+                        let isoDate = parseExcelDate(getCell(row, colIdx.date));
+                        if (!isoDate && lastValidDate && (rawClient || rawPump)) isoDate = lastValidDate;
                         if (isoDate) lastValidDate = isoDate;
+                        if (!isoDate) { excluded.push({ rowNum: r + 1, reason: 'بدون تاريخ صالح', summary: joined.slice(0, 70) }); continue; }
+                        if (isoDate < minDate) { olderCount++; excluded.push({ rowNum: r + 1, reason: `أقدم من ${minDate}`, summary: `${isoDate} | ${rawClient} | ${rawPump}`.slice(0, 70) }); continue; }
+                        if (!rawClient && !rawPump && amount === 0) { excluded.push({ rowNum: r + 1, reason: 'صف فارغ من البيانات الأساسية', summary: joined.slice(0, 70) }); continue; }
 
-                        if (!isoDate) {
-                            excluded.push({ rowNum: r + 1, reason: 'بدون تاريخ صالح', summary: joined.slice(0, 70) });
-                            continue;
-                        }
-
-                        if (isoDate < minDate) {
-                            olderCount++;
-                            excluded.push({ rowNum: r + 1, reason: `أقدم من ${minDate}`, summary: `${isoDate} | ${rawClient} | ${rawPump}`.slice(0, 70) });
-                            continue;
-                        }
-
-                        if (!rawClient && !rawPump && amount === 0) {
-                            excluded.push({ rowNum: r + 1, reason: 'صف فارغ من البيانات الأساسية', summary: joined.slice(0, 70) });
-                            continue;
-                        }
-
-                        const rawStatus = getCell(row, colIdx.status);
-                        const status = normalizeImportedPaymentStatus(rawStatus);
-
+                        const status = normalizeImportedPaymentStatus(getCell(row, colIdx.status));
                         const rawType = String(getCell(row, colIdx.stage) || '');
-                        const stage = rawType.includes('2') || rawType.includes('مرحلتين')
-                            ? 'مرحلتين (2-Stage)'
-                            : (rawType.includes('3') || rawType.includes('ثلاث') ? '3 مراحل (3-Stage)' : 'مرحلة (1-Stage)');
-
-                        const rawMethod = String(getCell(row, colIdx.method) || '').trim();
+                        const stage = rawType.includes('2') || rawType.includes('مرحلتين') ? 'مرحلتين (2-Stage)' : (rawType.includes('3') || rawType.includes('ثلاث') ? '3 مراحل (3-Stage)' : 'مرحلة (1-Stage)');
 
                         valid.push({
-                            id: Date.now() + r,
-                            date: isoDate,
-                            client: rawClient || 'غير محدد',
-                            pump: rawPump || 'غير محدد',
-                            equipment: String(getCell(row, colIdx.equipment) || '').trim(),
-                            stage,
+                            id: Date.now() + r, date: isoDate, client: rawClient || 'غير محدد', pump: rawPump || 'غير محدد',
+                            equipment: String(getCell(row, colIdx.equipment) || '').trim(), stage,
                             tester: String(getCell(row, colIdx.tester) || '').trim() || 'م/ عمرو',
                             tech: String(getCell(row, colIdx.tech) || '').trim() || 'مصطفى',
-                            amount,
-                            status,
-                            paidAmount: status === 'تم الدفع' ? amount : 0,
-                            method: rawMethod || 'لم يتم الدفع',
+                            amount, status, paidAmount: status === 'تم الدفع' ? amount : 0,
+                            method: String(getCell(row, colIdx.method) || '').trim() || 'لم يتم الدفع',
                             reportPath: String(getCell(row, colIdx.reportPath) || '').trim(),
                             notes: String(getCell(row, colIdx.notes) || '').trim()
                         });
@@ -2337,48 +2003,30 @@
 
                     pendingExcelRecords = valid;
                     excludedExcelRows = excluded;
-
                     document.getElementById('ex_validCount').textContent = valid.length.toLocaleString();
                     document.getElementById('ex_skippedCount').textContent = excluded.length.toLocaleString();
                     document.getElementById('ex_olderCount').textContent = olderCount.toLocaleString();
                     document.getElementById('ex_headerRowInfo').textContent = `الشيت: ${sheetName} | صف العناوين: ${headerRowIdx + 1}`;
-
-                    const previewRows = valid.slice(0, 10);
-                    document.getElementById('ex_validPreviewBody').innerHTML = previewRows.length
-                        ? previewRows.map(rec => `
-                            <tr class="hover:bg-slate-50">
-                                <td class="px-2 py-1.5 font-bold whitespace-nowrap">${rec.date}</td>
-                                <td class="px-2 py-1.5 font-extrabold text-slate-800 whitespace-nowrap">${rec.client}</td>
-                                <td class="px-2 py-1.5 whitespace-nowrap">
-                                    <span class="font-bold text-slate-800">${rec.pump}</span>
-                                    ${rec.equipment ? `<span class="text-[11px] text-slate-500"> / ${rec.equipment}</span>` : ''}
-                                </td>
-                                <td class="px-2 py-1.5 text-center font-extrabold text-emerald-700 whitespace-nowrap">${Number(rec.amount || 0).toLocaleString()} ج.م</td>
-                                <td class="px-2 py-1.5 text-center whitespace-nowrap">
-                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${getStatusClass(rec.status)}">${rec.status}</span>
-                                </td>
-                            </tr>
-                        `).join('')
-                        : `<tr><td colspan="5" class="text-center py-4 text-slate-400 font-bold">لا توجد صفوف سليمة للمعاينة</td></tr>`;
-
-                    document.getElementById('excludedTableBody').innerHTML = excluded.length
-                        ? excluded.map(ex => `
-                            <tr class="hover:bg-amber-50">
-                                <td class="px-2 py-1 font-bold text-slate-600">${ex.rowNum}</td>
-                                <td class="px-2 py-1 font-bold text-amber-800">${ex.reason}</td>
-                                <td class="px-2 py-1 text-slate-600 truncate max-w-[260px]">${ex.summary}</td>
-                            </tr>
-                        `).join('')
-                        : `<tr><td colspan="3" class="text-center py-3 text-slate-400 font-bold">لا توجد صفوف مستبعدة</td></tr>`;
-
+                    document.getElementById('ex_validPreviewBody').innerHTML = valid.slice(0, 10).map(rec => `
+                        <tr class="hover:bg-slate-50">
+                            <td class="px-2 py-1.5 font-bold whitespace-nowrap">${rec.date}</td>
+                            <td class="px-2 py-1.5 font-extrabold text-slate-800 whitespace-nowrap">${rec.client}</td>
+                            <td class="px-2 py-1.5 whitespace-nowrap"><span class="font-bold text-slate-800">${rec.pump}</span>${rec.equipment ? `<span class="text-[11px] text-slate-500"> / ${rec.equipment}</span>` : ''}</td>
+                            <td class="px-2 py-1.5 text-center font-extrabold text-emerald-700 whitespace-nowrap">${Number(rec.amount || 0).toLocaleString()} ج.م</td>
+                            <td class="px-2 py-1.5 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${getStatusClass(rec.status)}">${rec.status}</span></td>
+                        </tr>`).join('');
+                    document.getElementById('excludedTableBody').innerHTML = excluded.map(ex => `
+                        <tr class="hover:bg-amber-50">
+                            <td class="px-2 py-1 font-bold text-slate-600">${ex.rowNum}</td>
+                            <td class="px-2 py-1 font-bold text-amber-800">${ex.reason}</td>
+                            <td class="px-2 py-1 text-slate-600 truncate max-w-[260px]">${ex.summary}</td>
+                        </tr>`).join('');
                     document.getElementById('excelPreviewBox').classList.remove('hidden');
                     showToast(`تمت معاينة ${valid.length} طلمبة سليمة جاهزة للاستيراد`, 'info');
                 } catch (err) {
-                    console.error(err);
                     showToast('حدث خطأ أثناء قراءة ملف الإكسل', 'error');
                 }
             };
-
             reader.readAsArrayBuffer(file);
         }
 
@@ -2387,30 +2035,19 @@
         }
 
         function confirmExcelImport(mode) {
-            if (!pendingExcelRecords.length) {
-                showToast('لا توجد سجلات سليمة للاستيراد', 'error');
-                return;
-            }
-            if (mode === 'replace') {
-                records = [...pendingExcelRecords];
-            } else {
-                records = [...pendingExcelRecords, ...records];
-            }
+            if (!pendingExcelRecords.length) return showToast('لا توجد سجلات سليمة للاستيراد', 'error');
+            records = mode === 'replace' ? [...pendingExcelRecords] : [...pendingExcelRecords, ...records];
             saveState();
             pendingExcelRecords = [];
             excludedExcelRows = [];
             document.getElementById('excelFileInput').value = '';
             document.getElementById('excelPreviewBox').classList.add('hidden');
             closeModal('excelModal');
-            showToast(`تم استيراد ${records.length} سجل وجاري رفعهم للسحابة...`, 'info');
+            showToast(`تم استيراد ${records.length} سجل بنجاح`, 'info');
         }
 
-        // =========================================================================
-        // 9. BACKUP & RESET
-        // =========================================================================
         function exportBackupJSON() {
-            const payload = { records, dividers, lists, expenses, exportedAt: new Date().toISOString() };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const blob = new Blob([JSON.stringify({ records, dividers, lists, expenses, exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -2443,16 +2080,13 @@
         }
 
         function clearAllDataConfirm() {
-            customConfirm('هل أنت متأكد من مسح جميع البيانات وإعادة التعيين للبيانات التجريبية؟', () => {
-                localStorage.removeItem(KEYS.records);
-                localStorage.removeItem(KEYS.dividers);
-                localStorage.removeItem(KEYS.lists);
-                localStorage.removeItem(KEYS.expenses);
-                loadState();
-                populateAllDropdowns();
+            customConfirm('هل أنت متأكد من مسح جميع البيانات نهائياً؟', () => {
+                records = []; dividers = []; expenses = {};
+                lists = JSON.parse(JSON.stringify(defaultLists));
                 saveState();
+                populateAllDropdowns();
                 closeModal('settingsModal');
-                showToast('تمت إعادة التعيين بنجاح');
+                showToast('تم مسح البيانات بنجاح');
             });
         }
     </script>
