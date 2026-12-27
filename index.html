@@ -1048,7 +1048,7 @@
         };
 
         window.applyCloudSnapshot = function(data) {
-            if (Array.isArray(data.records)) {
+            if (Array.isArray(data.records) && data.records.length > 0) {
                 records = data.records;
                 localStorage.setItem(KEYS.records, JSON.stringify(records));
             }
@@ -1532,6 +1532,9 @@
             });
             document.getElementById('recordsCountLabel').textContent = filteredRecs.length;
 
+            const tbody = document.getElementById('recordsTableBody');
+            if (tbody) tbody.innerHTML = '';
+
             const combined = [
                 ...filteredRecs.map(r => ({ ...r, _isDivider: false, _sortRank: 1 })),
                 ...(!q && !stF ? dividers.map(d => ({ ...d, _isDivider: true, _sortRank: d.position === 'after' ? 2 : 0 })) : [])
@@ -1540,7 +1543,6 @@
                 return cmp !== 0 ? cmp : b._sortRank - a._sortRank;
             });
 
-            const tbody = document.getElementById('recordsTableBody');
             if (!combined.length) {
                 tbody.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-slate-400 font-bold">لا توجد سجلات مطابقة</td></tr>`;
                 return;
@@ -2044,6 +2046,7 @@
             resetTableFilters();
             switchTab('entry');
             saveState();
+            renderRecordsTable();
             pendingExcelRecords = [];
             excludedExcelRows = [];
             document.getElementById('excelFileInput').value = '';
