@@ -185,9 +185,6 @@
                 <button onclick="openModal('excelModal')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow">
                     <i class="fa-solid fa-file-excel"></i> <span>استيراد إكسل</span>
                 </button>
-                <button onclick="goToNewEntry()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow">
-                    <i class="fa-solid fa-plus"></i> <span>إدخال اختبار جديد</span>
-                </button>
                 <button onclick="openModal('settingsModal')" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5">
                     <i class="fa-solid fa-gear text-amber-400"></i> <span>الإعدادات والنسخ</span>
                 </button>
@@ -2121,5 +2118,129 @@
             });
         }
     </script>
+<style>
+#statChartSection,#statTableSection,[id^="statView-"],#tab-overdue>:not(#fin){display:none!important}
+#rp{display:none}
+.bar{height:10px;border-radius:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rt td,.rt th{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;font-size:11px}
+.rt{width:100%;border-collapse:collapse}.rt th,.rt tfoot td{background:#e2e8f0;font-weight:800}
+@page{size:A4;margin:12mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages)}}
+@media print{body.rp-on>*:not(#rp){display:none!important}body.rp-on{background:#fff!important}
+body.rp-on #rp{display:block!important;color:#0f172a}.rt thead{display:table-header-group}.rt tfoot{display:table-row-group}.rt tr,.blk{break-inside:avoid}}
+</style>
+<div id="rp" dir="rtl"></div>
+<dialog id="rtDlg" dir="rtl" class="rounded-2xl p-4 w-72"><form method="dialog" class="space-y-3 text-sm font-bold">
+<div>تسجيل إعادة اختبار</div><input id="rtDate" type="date" class="w-full border rounded-lg p-2">
+<label id="rtAmtBox" class="block">مبلغ إضافي (ج.م)<input id="rtAmt" type="number" min="0" class="w-full border rounded-lg p-2"></label>
+<div class="flex gap-2"><button value="ok" class="flex-1 bg-teal-700 text-white rounded-lg py-2">حفظ</button><button value="no" formnovalidate class="flex-1 border rounded-lg py-2">إلغاء</button></div></form></dialog>
+<script>
+(()=>{
+const $=i=>document.getElementById(i), iso=d=>normalizeIsoDate(d)||'';
+const E=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const N=n=>Math.round(n||0).toLocaleString('en-US'), sum=(a,f)=>a.reduce((t,x)=>t+(Number(f(x))||0),0);
+const COL=['#0f766e','#2563eb','#d97706','#dc2626','#7c3aed','#0891b2','#db2777','#65a30d','#92400e','#475569','#ea580c','#4338ca'];
+const MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const bars=(rows,max=Math.max(1,...rows.map(r=>r[1])))=>rows.map(([l,v,c])=>`<div class="blk py-1"><div class="flex justify-between gap-2 text-xs font-bold"><span>${E(l)}</span><span>${N(v)}</span></div><div class="bar" style="width:${v/max*100}%;background:${c||COL[0]}"></div></div>`).join('');
+const cards=a=>`<div class="blk grid grid-cols-3 gap-2 my-2">${a.map(([t,v])=>`<div class="border rounded-lg p-2 text-center"><div class="text-[11px] text-slate-500">${t}</div><b>${v}</b></div>`).join('')}</div>`;
+const table=(h,rows,f)=>`<div class="overflow-x-auto"><table class="rt"><thead><tr>${h.map(x=>`<th>${E(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${E(x)}</td>`).join('')}</tr>`).join('')}</tbody>${f?`<tfoot><tr>${f.map(x=>`<td>${E(x)}</td>`).join('')}</tr></tfoot>`:''}</table></div>`;
+function print(title,period,body){
+ $('rp').innerHTML=`<div class="blk text-center border-b-2 border-teal-700 pb-2"><img src="./logo.png" style="height:60px;margin:auto"><h1 class="text-lg font-extrabold">${E(title)}</h1><div class="text-xs">${E(period)} | تاريخ الإصدار: ${new Date().toLocaleDateString('en-GB')}</div></div>${body}`;
+ document.body.classList.add('rp-on');
+ $('rp').querySelector('img').decode().catch(()=>{}).then(()=>window.print());
+}
+addEventListener('afterprint',()=>document.body.classList.remove('rp-on'));
+
+/* الإعادات */
+const keep=new Map(), tests=r=>1+(r.retests||[]).length;
+const oSave=saveState; saveState=function(...a){records.forEach(r=>{if(!r.retests&&keep.has(r.id))r.retests=keep.get(r.id)});return oSave.apply(this,a)};
+$('hdrTotalPumps').parentElement.parentElement.insertAdjacentHTML('afterend','<div class="bg-slate-800 border border-teal-500/40 rounded-xl px-3 py-1.5"><div class="text-[10px] text-slate-400 leading-none mb-0.5">إجمالي الاختبارات</div><div id="hdrTotalTests" class="text-sm sm:text-base font-extrabold text-teal-300 leading-none">0</div></div>');
+const oRows=renderRecordsTable; renderRecordsTable=function(...a){oRows.apply(this,a);
+ records.forEach(r=>{if(r.retests)keep.set(r.id,r.retests)});
+ $('hdrTotalTests').textContent=N(sum(records.filter(r=>!r.isDivider&&r.type!=='divider'),tests));
+ document.querySelectorAll('#recordsTableBody button[onclick^="editRecord("]').forEach(b=>{
+  const r=records.find(x=>String(x.id)===b.getAttribute('onclick').slice(11,-1)); if(!r)return;
+  b.closest('tr').children[2].insertAdjacentHTML('beforeend',`<div class="text-[11px] font-bold text-teal-700">عدد الاختبارات: ${tests(r)}</div>`);
+  const n=document.createElement('button'); n.textContent='+ إعادة'; n.className='text-teal-700 text-xs font-bold p-1.5'; n.onclick=()=>retest(r.id); b.before(n);
+ });
+};
+function retest(id){
+ const d=$('rtDlg'), staff=document.body.classList.contains('staff-role');
+ $('rtDate').value=new Date().toLocaleDateString('en-CA'); $('rtAmt').value=0; $('rtAmtBox').hidden=staff; d.returnValue='';
+ d.onclose=()=>{ if(d.returnValue!=='ok')return; const r=records.find(x=>x.id===id); if(!r)return;
+  const extra=staff?0:Math.max(0,Number($('rtAmt').value)||0);
+  r.retests=[...(r.retests||[]),{date:$('rtDate').value,amount:extra}];
+  if(extra){ if(normalizePaymentStatus(r.status)==='paid'){r.paidAmount=Number(r.amount)||0;r.status='دفع جزئي'} r.amount=(Number(r.amount)||0)+extra }
+  keep.set(id,r.retests); saveState(); renderRecordsTable();
+ };
+ d.showModal();
+}
+
+/* الإحصائيات */
+const gName=()=>$('statGroupBy').selectedOptions[0].textContent.trim();
+function stat(){
+ const {groupBy,dFrom,dTo,entries,emptyPrompt}=computeCurrentStatData(), month=groupBy==='custom_months';
+ const title='إحصائية الطلمبات - '+gName(), period=month?'الأشهر المحددة':`الفترة: ${dFrom||'البداية'} إلى ${dTo||'اليوم'}`;
+ if(!entries.length)return {title,period,screen:`<p class="text-center py-6 font-bold">${E(emptyPrompt||'لا توجد بيانات')}</p>`};
+ const C=sum(entries,e=>e[1].count), R=sum(entries,e=>e[1].rev);
+ const top=cards([['الطلمبات',N(C)],['الإيراد (ج.م)',N(R)],['متوسط الطلمبة',N(R/C)]]);
+ const years=month?[...new Set(entries.map(e=>e[0].slice(0,4)))].sort():[];
+ let chart,tbl;
+ if(years.length>1){
+  const m=Object.fromEntries(entries), get=k=>m[k]?m[k].count:0;
+  const tot=years.map(y=>sum(entries.filter(e=>e[0].startsWith(y)),e=>e[1].count));
+  const pct=(n,o)=>o?` (${n>=o?'+':''}${Math.round((n-o)/o*100)}%)`:'';
+  const months=[...new Set(entries.map(e=>e[0].slice(5)))].sort(), max=Math.max(...entries.map(e=>e[1].count));
+  chart=cards(years.map((y,i)=>[y,N(tot[i])+(i?pct(tot[i],tot[i-1]):'')]))+months.map(mm=>`<div class="blk mt-2"><b class="text-sm">${MN[mm-1]}</b>${bars(years.map((y,i)=>[y,get(y+'-'+mm),COL[i%12]]),max)}</div>`).join('');
+  tbl=table(['الشهر',...years],months.map(mm=>[MN[mm-1],...years.map(y=>N(get(y+'-'+mm)))]),['الإجمالي',...tot.map(N)]);
+ }else{
+  const rows=month?entries:[...entries].sort((a,b)=>b[1].count-a[1].count);
+  chart=bars(rows.map(([k,v],i)=>[month?MN[k.slice(5)-1]+' '+k.slice(0,4):k,v.count,month?COL[i%12]:COL[0]]));
+  tbl=table(['م','البند','العدد','النسبة','الإيراد'],rows.map(([k,v],i)=>[i+1,k,N(v.count),Math.round(v.count/C*100)+'%',N(v.rev)]),['','الإجمالي',N(C),'100%',N(R)]);
+ }
+ return {title,period,screen:top+chart,full:top+chart+'<div class="mt-3"></div>'+tbl};
+}
+$('statChartSection').insertAdjacentHTML('beforebegin','<div id="statList" class="mb-4"></div>');
+const oStat=renderDynamicStats; renderDynamicStats=function(){oStat();$('statList').innerHTML=stat().screen};
+
+/* التقارير المالية */
+const T={due:'المتأخرات',paid:'المدفوعات',rev:'الإيرادات'};
+const paidOf=r=>(Number(r.amount)||0)-getRecordRemaining(r);
+$('tab-overdue').insertAdjacentHTML('beforeend',`<div id="fin" class="bg-white rounded-2xl p-3 border space-y-3"><div class="flex flex-wrap gap-3 text-sm font-bold">${Object.entries(T).map(([k,v])=>`<label><input type="checkbox" value="${k}" ${k==='due'?'checked':''}> ${v}</label>`).join('')}</div>
+<div class="flex flex-wrap gap-2 text-xs"><label>من <input type="date" id="finF" class="border rounded p-1"></label><label>إلى <input type="date" id="finT" class="border rounded p-1"></label><input id="finQ" placeholder="اسم العميل" class="border rounded p-1"><button id="finP" class="bg-teal-700 text-white font-bold rounded-lg px-3 py-2">طباعة / PDF</button></div><div id="finOut"></div></div>`);
+function fin(){
+ const s=[...document.querySelectorAll('#fin input[type=checkbox]:checked')].map(x=>x.value);
+ const f=$('finF').value,t=$('finT').value,q=$('finQ').value.trim();
+ const title='تقرير '+(s.map(k=>T[k]).join(' و')||'مالي'), period=`الفترة: ${f||'البداية'} إلى ${t||'اليوم'}${q?' | العميل: '+q:''}`;
+ const list=records.filter(r=>(!f||iso(r.date)>=f)&&(!t||iso(r.date)<=t)&&(!q||String(r.client).includes(q))&&(s.includes('rev')||(s.includes('due')&&getRecordRemaining(r)>0)||(s.includes('paid')&&paidOf(r)>0))).sort((a,b)=>iso(a.date).localeCompare(iso(b.date)));
+ const cols=[s.includes('rev')&&['قيمة الاختبار',r=>Number(r.amount)||0],(s.includes('paid')||s.includes('rev'))&&['المبلغ المدفوع',paidOf],(s.includes('due')||s.includes('rev'))&&['المتبقي المستحق',getRecordRemaining]].filter(Boolean);
+ const tot=cols.map(c=>sum(list,c[1]));
+ const top=cards(cols.map((c,i)=>[c[0],N(tot[i])])), chart=bars(cols.map((c,i)=>[c[0],tot[i],COL[i]]));
+ const tbl=table(['م','التاريخ','العميل','الطلمبة',...cols.map(c=>c[0])],list.map((r,i)=>[i+1,r.date,r.client,r.pump,...cols.map(c=>N(c[1](r)))]),['','','','الإجمالي',...tot.map(N)]);
+ return {title,period,full:s.length?top+chart+'<div class="mt-3"></div>'+tbl:'<p>اختر نوعاً واحداً على الأقل</p>'};
+}
+const showFin=()=>$('finOut').innerHTML=fin().full;
+$('fin').addEventListener('change',showFin); $('finP').onclick=()=>{const x=fin();print(x.title,x.period,x.full)};
+const oOv=renderOverdueTab; renderOverdueTab=function(...a){oOv.apply(this,a);showFin()};
+$('tabBtn-overdue').childNodes.forEach(n=>{if(n.textContent.includes('المتأخرات'))n.textContent=n.textContent.replace('تقرير المتأخرات','التقارير المالية')});
+
+/* الريبورت الشهري */
+function month(){
+ const sc=getReportScope(), all=sc.filtered, isM=$('mr_mode').value==='month';
+ const inP=d=>{d=iso(d); if(isM)return d.startsWith(sc.key); const f=iso($('mr_dateFrom').value),t=iso($('mr_dateTo').value); return (!f||d>=f)&&(!t||d<=t)};
+ const rows=records.map(r=>{const re=(r.retests||[]).filter(x=>inP(x.date));return {r,re,n:re.length+(inP(r.date)?1:0)}}).filter(x=>x.n);
+ const re=rows.flatMap(x=>x.re), pay=re.filter(x=>x.amount>0);
+ const top=cards([['إجمالي الاختبارات',N(sum(rows,x=>x.n))],['الطلمبات المختبرة',N(rows.length)],['الإعادات',N(re.length)],['إعادات بمقابل',N(pay.length)],['إيراد الإعادات',N(sum(pay,x=>x.amount))],['إعادات مجانية',N(re.length-pay.length)]]);
+ const by={}; rows.forEach(x=>by[x.r.tester||'غير محدد']=(by[x.r.tester||'غير محدد']||0)+x.n);
+ const money=[['إيراد الفترة',N(sum(all,r=>r.amount))],['المصروفات',N($('mr_expenses').value)],['الصافي',N(sum(all,r=>r.amount)-$('mr_expenses').value)]];
+ return {period:sc.label,top,full:cards(money)+top+bars(Object.entries(by).map(([k,v])=>[k,v]))+'<div class="mt-3"></div>'+table(['م','التاريخ','العميل','الطلمبة','اختبارات الفترة','المبلغ'],rows.map((x,i)=>[i+1,x.r.date,x.r.client,x.r.pump,x.n,N(x.r.amount)]),['','','','الإجمالي',N(sum(rows,x=>x.n)),N(sum(rows,x=>x.r.amount))])};
+}
+$('tab-report').insertAdjacentHTML('afterbegin','<div id="mrTests"></div>');
+const oMr=renderMonthlyReport; renderMonthlyReport=function(...a){oMr.apply(this,a);$('mrTests').innerHTML=month().top};
+
+/* الطباعة و PDF */
+const doPrint=tab=>{const x=tab==='stats'?stat():tab==='overdue'?fin():month(); print(x.title||'الريبورت الشهري',x.period,x.full||x.screen)};
+printSection=doPrint; exportSectionPDF=tab=>doPrint(tab);
+})();
+</script>
 </body>
 </html>
