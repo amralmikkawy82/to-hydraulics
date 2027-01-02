@@ -7,8 +7,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="TO Hydraulics">
-    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-    <link rel="apple-touch-icon" href="./icon-512.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=4">
+    <link rel="apple-touch-icon" href="./icon-512.png?v=4">
     <link rel="manifest" href="./manifest.json">
     <title>TO Hydraulics - إدارة اختبار الطلمبات</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -17,9 +17,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <style>
         body {
@@ -105,7 +102,7 @@
     <div id="authLockScreen" class="fixed inset-0 bg-slate-900 z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 shadow-2xl text-center space-y-5">
             <div class="w-64 h-24 rounded-2xl bg-white border border-slate-200 flex items-center justify-center mx-auto shadow-inner px-3 overflow-hidden">
-                <img src="logo.png" alt="TO Hydraulics Logo" class="max-h-full max-w-full object-contain">
+                <img src="logo.png?v=4" alt="TO Hydraulics Logo" class="max-h-full max-w-full object-contain">
             </div>
             <div>
                 <h2 class="text-2xl font-extrabold text-slate-900">TO Hydraulics</h2>
@@ -133,7 +130,7 @@
         <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <div class="h-16 w-64 rounded-xl bg-white px-2 flex items-center justify-center shadow-inner overflow-hidden">
-                    <img src="logo.png" alt="TO Hydraulics" class="h-full w-auto object-contain">
+                    <img src="logo.png?v=4" alt="TO Hydraulics" class="h-full w-auto object-contain">
                 </div>
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">TO Hydraulics</h1>
@@ -141,13 +138,13 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 w-full xl:w-auto order-3 xl:order-2">
+            <div id="hdrCards" class="gap-2 w-full xl:w-auto order-3 xl:order-2">
                 <div class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-2">
                     <i class="fa-solid fa-cubes text-blue-400 text-base"></i>
                     <div>
                         <div class="text-[10px] text-slate-400 leading-none mb-0.5">إجمالي الطلمبات التراكمي</div>
                         <div id="hdrTotalPumps" class="text-sm sm:text-base font-extrabold text-white leading-none">0</div>
-                    </div>
+                    </div><div class="bg-slate-800 border border-teal-500/40 rounded-xl px-3 py-1.5"><div class="text-[10px] text-slate-400">إجمالي الاختبارات</div><div id="hdrTotalTests" class="text-base font-extrabold text-teal-300">0</div></div>
                 </div>
                 <div class="bg-slate-800 border border-emerald-500/40 rounded-xl px-3 py-1.5 flex items-center gap-2">
                     <i class="fa-solid fa-calendar-check text-emerald-400 text-base"></i>
@@ -321,6 +318,7 @@
                     </div>
 
                     <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end pt-1">
+<label id="ncBox" hidden class="text-xs font-bold"><input type="checkbox" id="f_noCount"> مايتحسبش في العدد</label>
                         <div class="flex-1">
                             <label class="block text-xs font-bold text-slate-600 mb-1">الملاحظات</label>
                             <input type="text" id="f_notes" placeholder="أي ملاحظات فنية أو إدارية..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -378,67 +376,7 @@
 
         <!-- TAB 2: OVERDUE REPORT -->
         <section id="tab-overdue" class="hidden space-y-5">
-            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 no-print">
-                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-                    <div class="text-xs font-bold text-slate-500 mb-1">الإجمالي (حسب الفلتر)</div>
-                    <div id="ov_totalAll" class="text-lg sm:text-xl font-extrabold text-slate-800">0 ج.م</div>
-                </div>
-                <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 shadow-sm">
-                    <div class="text-xs font-bold text-emerald-700 mb-1">تم الدفع</div>
-                    <div id="ov_totalPaid" class="text-lg sm:text-xl font-extrabold text-emerald-800">0 ج.م</div>
-                </div>
-                <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200 shadow-sm">
-                    <div class="text-xs font-bold text-amber-800 mb-1">لم يتم الدفع</div>
-                    <div id="ov_totalUnpaid" class="text-lg sm:text-xl font-extrabold text-amber-900">0 ج.م</div>
-                </div>
-                <div class="bg-blue-50 rounded-2xl p-4 border border-blue-200 shadow-sm">
-                    <div class="text-xs font-bold text-blue-800 mb-1">دفع جزئي (المدفوع)</div>
-                    <div id="ov_totalPartialPaid" class="text-lg sm:text-xl font-extrabold text-blue-900">0 ج.م</div>
-                </div>
-                <div class="bg-rose-50 rounded-2xl p-4 border border-rose-200 shadow-sm col-span-2 lg:col-span-1">
-                    <div class="text-xs font-bold text-rose-700 mb-1">إجمالي المتبقي المستحق</div>
-                    <div id="ov_totalRemaining" class="text-lg sm:text-xl font-extrabold text-rose-800">0 ج.م</div>
-                </div>
             </div>
-
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-area">
-                <div class="p-4 border-b border-slate-100 flex flex-wrap items-end justify-between gap-3 no-print">
-                    <div class="flex flex-wrap items-end gap-2">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">من تاريخ</label>
-                            <input type="date" id="ov_dateFrom" onchange="renderOverdueTab()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">إلى تاريخ</label>
-                            <input type="date" id="ov_dateTo" onchange="renderOverdueTab()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">حالة الدفع</label>
-                            <select id="ov_statusFilter" onchange="renderOverdueTab()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold bg-slate-50">
-                                <option value="overdue_only">المتأخرات فقط (لم يتم + جزئي)</option>
-                                <option value="all">كل الحالات</option>
-                                <option value="تم الدفع">تم الدفع</option>
-                                <option value="لم يتم الدفع">لم يتم الدفع</option>
-                                <option value="دفع جزئي">دفع جزئي</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">بحث (عميل / طلمبة)</label>
-                            <input type="text" id="ov_clientFilter" oninput="renderOverdueTab()" placeholder="اسم العميل أو الطلمبة..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold w-44">
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button onclick="clearOverdueFilters()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl">مسح الفلاتر</button>
-                        <button onclick="exportSectionPDF('overdue', 'تقرير_المتأخرات')" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5">
-                            <i class="fa-solid fa-print"></i> طباعة / تصدير PDF
-                        </button>
-                    </div>
-                </div>
-
-                <div class="print-only text-center py-4 border-b-2 border-slate-800 mb-3">
-                    <h1 class="text-2xl font-extrabold">TO Hydraulics - تقرير المتأخرات المستحقة</h1>
-                    <p class="text-xs text-slate-600" id="printOverdueMeta"></p>
-                </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-right border-collapse">
@@ -478,9 +416,6 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="flex gap-1 bg-slate-100 p-1 rounded-xl">
-                            <button onclick="setStatViewMode('table')" id="statView-table" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">جدول</button>
-                            <button onclick="setStatViewMode('chart')" id="statView-chart" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">أعمدة (Bars)</button>
-                            <button onclick="setStatViewMode('both')" id="statView-both" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white shadow-sm text-slate-900">كلاهما</button>
                         </div>
                         <button onclick="exportSectionPDF('stats', 'إحصائيات_TO_Hydraulics')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow">
                             <i class="fa-solid fa-file-pdf"></i> حفظ PDF على الجهاز
@@ -499,7 +434,9 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4 no-print">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">نوع الإحصائية</label>
-                        <select id="statGroupBy" onchange="handleStatGroupChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold bg-slate-50">
+                        <select id="statViewSel" onchange="renderDynamicStats()" class="border rounded-lg p-2 text-sm font-bold"><option value="both">العرض: العدد والإيراد</option><option value="count">العدد فقط</option><option value="rev">الإيراد فقط</option></select>
+<select id="statGroupBy" onchange="handleStatGroupChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold bg-slate-50">
+<option value="by_revenue">حسب الإيراد</option>
                             <option value="client">حسب العميل</option>
                             <option value="pump">حسب الطلمبة / الموديل</option>
                             <option value="stage">حسب المراحل</option>
@@ -537,30 +474,17 @@
                     <div>
                         <div class="text-[11px] font-bold text-slate-600 mb-1.5">السنوات:</div>
                         <div id="yearsCheckboxesContainer" class="flex flex-wrap gap-2"></div>
-                    </div>
+                    <div id="statList"></div>
+</div>
                     <div>
                         <div class="text-[11px] font-bold text-slate-600 mb-1.5">الأشهر (YYYY-MM):</div>
                         <div id="monthsCheckboxesContainer" class="flex flex-wrap gap-2"></div>
                     </div>
                 </div>
 
-                <div id="statChartSection" class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
-                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
-                        <h3 class="text-sm font-extrabold text-slate-700 mb-2 text-center">عدد الطلمبات المختبرة</h3>
-                        <div class="relative h-64 w-full"><canvas id="countChart"></canvas></div>
-                    </div>
-                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
-                        <h3 class="text-sm font-extrabold text-slate-700 mb-2 text-center">إجمالي الإيراد (ج.م)</h3>
-                        <div class="relative h-64 w-full"><canvas id="revenueChart"></canvas></div>
-                    </div>
-                </div>
+                
 
-                <div id="statTableSection" class="overflow-x-auto rounded-xl border border-slate-200">
-                    <table class="w-full text-right border-collapse">
-                        <thead id="statTableHead" class="bg-slate-900 text-white text-xs font-extrabold"></thead>
-                        <tbody id="statTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
-                    </table>
-                </div>
+                
             </div>
         </section>
 
@@ -838,15 +762,7 @@
                     <span>المزامنة السحابية مفعلة تلقائياً بتقسيم الأجزاء (Chunks).</span>
                 </div>
 
-<div class="hidden">
 
-                    <div class="text-xs font-extrabold text-slate-800">تغيير بيانات الدخول:</div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <input type="text" id="set_newUser" placeholder="اسم المستخدم الجديد" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold">
-                        <input type="password" id="set_newPass" placeholder="كلمة المرور الجديدة" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold">
-                    </div>
-                    <button onclick="saveNewCredentials()" class="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2 rounded-lg">حفظ بيانات الدخول الجديدة</button>
-                </div>
 
                 <div class="flex flex-wrap gap-2">
                     <button onclick="exportBackupJSON()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-2">
@@ -1014,6 +930,7 @@
     </script>
 
     <script>
+        const isMonthMode = g => g === 'custom_months' || g === 'by_revenue';
         const KEYS = {
             records: 'to_hyd_records_v3',
             dividers: 'to_hyd_dividers_v3',
@@ -1033,7 +950,6 @@
         let appCredentials = { user: 'admin', pass: '1234' };
         let pendingExcelRecords = [], excludedExcelRows = [];
         let activeAddOptionKey = '', statViewMode = 'both';
-        let countChartInstance = null, revenueChartInstance = null;
 
         function loadState() {
             const r = localStorage.getItem(KEYS.records);
@@ -1113,19 +1029,7 @@
             if (window.cloudLogout) window.cloudLogout();
         }
 
-        function saveNewCredentials() {
-            const newU = (document.getElementById('set_newUser').value || '').trim();
-            const newP = (document.getElementById('set_newPass').value || '').trim();
-            if (!newU || !newP) {
-                showToast('يرجى إدخال اسم المستخدم وكلمة المرور معاً', 'error');
-                return;
-            }
-            appCredentials = { user: newU, pass: newP };
-            saveState();
-            document.getElementById('set_newUser').value = '';
-            document.getElementById('set_newPass').value = '';
-            showToast('تم تحديث بيانات الدخول ومزامنتها بنجاح');
-        }
+        
 
         window.onload = function() {
             loadState();
@@ -1224,11 +1128,7 @@
             if (tab === 'report') renderMonthlyReport();
         }
 
-        function goToNewEntry() {
-            switchTab('entry');
-            resetForm();
-            document.getElementById('entryFormCard').scrollIntoView({ behavior: 'smooth' });
-        }
+        
 
         function formatMoney(val) {
             return (Number(val) || 0).toLocaleString('en-US') + ' ج.م';
@@ -1361,55 +1261,9 @@
             fillList('equipmentList', 'equipment');
         }
 
-        function printSection(tabName) {
-            switchTab(tabName);
-            document.querySelectorAll('main section').forEach(s => s.classList.remove('print-target'));
-            const target = document.getElementById(`tab-${tabName}`);
-            if (target) target.classList.add('print-target');
-            document.body.classList.add('printing-section');
-            setTimeout(() => {
-                window.print();
-                setTimeout(() => {
-                    document.body.classList.remove('printing-section');
-                    if (target) target.classList.remove('print-target');
-                }, 400);
-            }, 220);
-        }
+        
 
-        function exportSectionPDF(tabName, filePrefix) {
-            switchTab(tabName);
-            const target = document.getElementById(`tab-${tabName}`);
-            if (!target) return;
-            const printArea = target.querySelector('.print-area') || target;
-            const stamp = new Date().toISOString().split('T')[0];
-            const filename = `${filePrefix}_${stamp}.pdf`;
-
-            if (typeof html2pdf !== 'undefined') {
-                showToast('جاري تجهيز وتحميل ملف PDF...', 'info');
-                const noPrintEls = printArea.querySelectorAll('.no-print');
-                const printOnlyEls = printArea.querySelectorAll('.print-only');
-                noPrintEls.forEach(el => { el.dataset.prevDisplay = el.style.display || ''; el.style.setProperty('display', 'none', 'important'); });
-                printOnlyEls.forEach(el => { el.dataset.prevDisplay = el.style.display || ''; el.style.setProperty('display', 'block', 'important'); });
-
-                html2pdf().set({
-                    margin: [8, 8, 8, 8],
-                    filename,
-                    image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: { scale: 2, useCORS: true, logging: false },
-                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
-                }).from(printArea).save().then(() => {
-                    noPrintEls.forEach(el => el.style.display = el.dataset.prevDisplay || '');
-                    printOnlyEls.forEach(el => el.style.display = el.dataset.prevDisplay || '');
-                    showToast(`تم تحميل ${filename} بنجاح`);
-                }).catch(() => {
-                    noPrintEls.forEach(el => el.style.display = el.dataset.prevDisplay || '');
-                    printOnlyEls.forEach(el => el.style.display = el.dataset.prevDisplay || '');
-                    printSection(tabName);
-                });
-            } else {
-                printSection(tabName);
-            }
-        }
+        
 
         document.getElementById('pumpForm').addEventListener('submit', function(e) {
             e.preventDefault();
@@ -1432,7 +1286,10 @@
                 amount, status, paidAmount,
                 method: document.getElementById('f_method').value,
                 reportPath: document.getElementById('f_reportPath').value,
-                notes: document.getElementById('f_notes').value.trim()
+                notes: document.getElementById('f_notes').value.trim(),
+                retests: records.find(r => r.id === Number(idVal))?.retests || [],
+                audit: records.find(r => r.id === Number(idVal))?.audit || [],
+                noCount: document.getElementById('f_noCount').checked
             };
 
             if (idVal) {
@@ -1524,17 +1381,17 @@
         }
 
         function updateGlobalUI() {
-            const totalPumps = records.length;
+            const totalPumps = records.filter(isCounted).length;
             const now = new Date();
             const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-            const monthRecords = records.filter(r => normalizeIsoDate(r.date).startsWith(curMonth));
+            const monthRecords = records.filter(isCounted).filter(r => normalizeIsoDate(r.date).startsWith(curMonth));
             document.getElementById('hdrTotalPumps').textContent = totalPumps.toLocaleString();
             document.getElementById('hdrMonthPumps').textContent = monthRecords.length.toLocaleString();
             document.getElementById('hdrRevMonthBadge').textContent = curMonth;
             document.getElementById('hdrOverdueMonthBadge').textContent = curMonth;
             document.getElementById('hdrTotalRev').textContent = monthRecords.reduce((s, r) => s + (Number(r.amount) || 0), 0).toLocaleString() + ' ج';
             document.getElementById('hdrTotalOverdue').textContent = monthRecords.reduce((s, r) => s + getRecordRemaining(r), 0).toLocaleString() + ' ج';
-            document.getElementById('overdueBadgeCount').textContent = records.filter(r => normalizePaymentStatus(r.status) !== 'paid').length;
+            document.getElementById('overdueBadgeCount').textContent = records.filter(isCounted).filter(r => normalizePaymentStatus(r.status) !== 'paid').length;
             refreshAutocomplete();
             renderRecordsTable();
             if (!document.getElementById('tab-overdue').classList.contains('hidden')) renderOverdueTab();
@@ -1597,96 +1454,11 @@
             }).join('');
         }
 
-        function clearOverdueFilters() {
-            document.getElementById('ov_dateFrom').value = '';
-            document.getElementById('ov_dateTo').value = '';
-            document.getElementById('ov_statusFilter').value = 'overdue_only';
-            document.getElementById('ov_clientFilter').value = '';
-            renderOverdueTab();
-        }
+        
 
-        function renderOverdueTab() {
-            const dFrom = normalizeIsoDate(document.getElementById('ov_dateFrom').value);
-            const dTo = normalizeIsoDate(document.getElementById('ov_dateTo').value);
-            const stF = document.getElementById('ov_statusFilter').value;
-            const cF = (document.getElementById('ov_clientFilter').value || '').trim().toLowerCase();
+        
 
-            const byDateAndSearch = records.filter(r => {
-                const recIso = normalizeIsoDate(r.date);
-                if (dFrom && recIso && recIso < dFrom) return false;
-                if (dTo && recIso && recIso > dTo) return false;
-                if (cF && !`${r.client || ''} ${r.pump || ''} ${r.equipment || ''}`.toLowerCase().includes(cF)) return false;
-                return true;
-            });
-
-            let tAll = 0, tPaid = 0, tUnpaid = 0, tPartPaid = 0, tRem = 0;
-            byDateAndSearch.forEach(r => {
-                const a = Number(r.amount) || 0;
-                const kind = normalizePaymentStatus(r.status);
-                tAll += a;
-                if (kind === 'paid') tPaid += a;
-                else if (kind === 'partial') {
-                    const p = Math.min(a, Math.max(0, Number(r.paidAmount) || 0));
-                    tPartPaid += p;
-                    tRem += Math.max(0, a - p);
-                } else {
-                    tUnpaid += a;
-                    tRem += a;
-                }
-            });
-
-            document.getElementById('ov_totalAll').textContent = formatMoney(tAll);
-            document.getElementById('ov_totalPaid').textContent = formatMoney(tPaid);
-            document.getElementById('ov_totalUnpaid').textContent = formatMoney(tUnpaid);
-            document.getElementById('ov_totalPartialPaid').textContent = formatMoney(tPartPaid);
-            document.getElementById('ov_totalRemaining').textContent = formatMoney(tRem);
-
-            const rows = byDateAndSearch.filter(r => {
-                const kind = normalizePaymentStatus(r.status);
-                if (stF === 'overdue_only') return kind !== 'paid';
-                if (stF === 'all') return true;
-                if (stF === 'تم الدفع') return kind === 'paid';
-                if (stF === 'دفع جزئي') return kind === 'partial';
-                if (stF === 'لم يتم الدفع') return kind === 'unpaid';
-                return r.status === stF;
-            }).sort((a, b) => normalizeIsoDate(a.date).localeCompare(normalizeIsoDate(b.date)));
-
-            document.getElementById('printOverdueMeta').textContent = `الفترة: ${dFrom || 'البداية'} إلى ${dTo || 'اليوم'} | عدد السجلات: ${rows.length} | تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}`;
-
-            let grand = 0;
-            const tbody = document.getElementById('overdueTableBody');
-            tbody.innerHTML = !rows.length
-                ? `<tr><td colspan="7" class="text-center py-8 text-slate-500 font-bold">لا توجد سجلات مطابقة للفلتر المحدد</td></tr>`
-                : rows.map(r => {
-                    const amt = Number(r.amount) || 0;
-                    const kind = normalizePaymentStatus(r.status);
-                    const paid = kind === 'paid' ? amt : (kind === 'partial' ? Math.min(amt, Math.max(0, Number(r.paidAmount) || 0)) : 0);
-                    const due = Math.max(0, amt - paid);
-                    grand += due;
-                    const sc = getStatusClass(r.status);
-                    return `<tr class="hover:bg-slate-50">
-                        <td class="px-4 py-2.5 font-bold">${r.date || 'بدون تاريخ'}</td>
-                        <td class="px-4 py-2.5 font-extrabold"><span class="px-2 py-0.5 rounded border ${sc}">${r.client || '—'}</span></td>
-                        <td class="px-4 py-2.5"><strong>${r.pump || '—'}</strong> <span class="text-xs text-slate-500">${r.equipment || ''}</span></td>
-                        <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-bold border ${sc}">${r.status}</span></td>
-                        <td class="px-4 py-2.5 font-bold">${amt.toLocaleString()}</td>
-                        <td class="px-4 py-2.5 text-emerald-700 font-bold">${paid.toLocaleString()}</td>
-                        <td class="px-4 py-2.5 text-rose-600 font-extrabold">${due.toLocaleString()} ج.م</td>
-                    </tr>`;
-                }).join('');
-            document.getElementById('overdueGrandTotal').textContent = formatMoney(grand);
-        }
-
-        function setStatViewMode(mode) {
-            statViewMode = mode;
-            ['table', 'chart', 'both'].forEach(m => {
-                document.getElementById(`statView-${m}`).className = m === mode
-                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white shadow-sm text-slate-900'
-                    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600';
-            });
-            document.getElementById('statChartSection').classList.toggle('hidden', mode === 'table');
-            document.getElementById('statTableSection').classList.toggle('hidden', mode === 'chart');
-        }
+        
 
         function applyStatYearQuick() {
             const y = document.getElementById('statYearSelect').value;
@@ -1696,7 +1468,7 @@
         }
 
         function handleStatGroupChange() {
-            const isCustom = document.getElementById('statGroupBy').value === 'custom_months';
+            const isCustom = isMonthMode(document.getElementById('statGroupBy').value);
             document.getElementById('customMonthsBox').classList.toggle('hidden', !isCustom);
             if (isCustom) buildCustomSelectorsUnchecked();
             renderDynamicStats();
@@ -1729,14 +1501,14 @@
             const dTo = normalizeIsoDate(document.getElementById('statDateTo').value);
             const map = {};
 
-            if (g === 'custom_months') {
+            if (isMonthMode(g)) {
                 const selectedYears = [...document.querySelectorAll('.stat-year-cb:checked')].map(i => i.value);
                 const selectedMonths = [...document.querySelectorAll('.stat-month-cb:checked')].map(i => i.value);
                 if (!selectedYears.length && !selectedMonths.length) {
                     return { groupBy: g, dFrom, dTo, entries: [], emptyPrompt: 'يرجى تحديد سنة أو شهر واحد على الأقل للمقارنة.' };
                 }
                 const targetMonths = new Set(selectedMonths);
-                records.forEach(r => {
+                records.filter(isCounted).forEach(r => {
                     const iso = normalizeIsoDate(r.date);
                     if (!iso) return;
                     const yr = iso.slice(0, 4), ym = iso.slice(0, 7);
@@ -1749,7 +1521,7 @@
                 return { groupBy: g, dFrom, dTo, entries: Object.entries(map).sort((a, b) => a[0].localeCompare(b[0])), emptyPrompt: 'لا توجد بيانات مسجلة للأشهر المحددة.' };
             }
 
-            records.filter(r => {
+            records.filter(isCounted).filter(r => {
                 const iso = normalizeIsoDate(r.date);
                 if (dFrom && iso && iso < dFrom) return false;
                 if (dTo && iso && iso > dTo) return false;
@@ -1763,57 +1535,7 @@
             return { groupBy: g, dFrom, dTo, entries: Object.entries(map).sort((a, b) => b[1].count - a[1].count), emptyPrompt: 'لا توجد بيانات مطابقة.' };
         }
 
-        function renderDynamicStats() {
-            const { groupBy, dFrom, dTo, entries, emptyPrompt } = computeCurrentStatData();
-            document.getElementById('printStatsMeta').textContent = `النوع: ${groupBy} | الفترة: ${dFrom || 'البداية'} إلى ${dTo || 'اليوم'} | تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}`;
-
-            const labels = entries.map(e => e[0]);
-            const counts = entries.map(e => e[1].count);
-            const revs = entries.map(e => e[1].rev);
-
-            document.getElementById('statTableHead').innerHTML = `<tr><th class="px-4 py-2.5">التصنيف</th><th class="px-4 py-2.5 text-center">عدد الطلمبات</th><th class="px-4 py-2.5 text-center">إجمالي الإيراد (من المبلغ)</th></tr>`;
-            document.getElementById('statTableBody').innerHTML = entries.length ? entries.map(([k, v]) => `
-                <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-2.5 font-extrabold">${k}</td>
-                    <td class="px-4 py-2.5 text-center font-bold text-blue-700">${v.count}</td>
-                    <td class="px-4 py-2.5 text-center font-extrabold text-emerald-700">${v.rev.toLocaleString()} ج.م</td>
-                </tr>`).join('') : `<tr><td colspan="3" class="text-center py-6 text-slate-500 font-bold">${emptyPrompt}</td></tr>`;
-
-            if (countChartInstance) countChartInstance.destroy();
-            if (revenueChartInstance) revenueChartInstance.destroy();
-
-            const barPalette = ['#2563eb','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#ec4899','#84cc16','#f97316','#6366f1','#14b8a6','#e11d48'];
-            const barColors = labels.map((_, idx) => barPalette[idx % barPalette.length]);
-            const pluginsList = typeof ChartDataLabels !== 'undefined' ? [ChartDataLabels] : [];
-
-            const makeOpts = (size) => ({
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: false,
-                layout: { padding: { top: 24 } },
-                plugins: {
-                    legend: { display: false },
-                    datalabels: {
-                        anchor: 'end', align: 'top', color: '#0f172a',
-                        font: { weight: 'bold', size, family: 'Cairo' },
-                        formatter: (val) => val.toLocaleString('en-US')
-                    }
-                },
-                scales: { y: { beginAtZero: true } }
-            });
-
-            countChartInstance = new Chart(document.getElementById('countChart'), {
-                type: 'bar', plugins: pluginsList,
-                data: { labels, datasets: [{ label: 'عدد الطلمبات', data: counts, backgroundColor: barColors, borderRadius: 6 }] },
-                options: makeOpts(11)
-            });
-
-            revenueChartInstance = new Chart(document.getElementById('revenueChart'), {
-                type: 'bar', plugins: pluginsList,
-                data: { labels, datasets: [{ label: 'الإيراد (ج.م)', data: revs, backgroundColor: barColors, borderRadius: 6 }] },
-                options: makeOpts(10)
-            });
-        }
+        
 
         function handleReportModeChange() {
             const mode = document.getElementById('mr_mode').value;
@@ -1826,14 +1548,14 @@
             const mode = document.getElementById('mr_mode').value;
             if (mode === 'month') {
                 const key = `${document.getElementById('mr_year').value}-${document.getElementById('mr_month').value}`;
-                return { key, label: `شهر ${key}`, filtered: records.filter(r => normalizeIsoDate(r.date).startsWith(key)) };
+                return { key, label: `شهر ${key}`, filtered: records.filter(isCounted).filter(r => normalizeIsoDate(r.date).startsWith(key)) };
             }
             const f = normalizeIsoDate(document.getElementById('mr_dateFrom').value);
             const t = normalizeIsoDate(document.getElementById('mr_dateTo').value);
             return {
                 key: `custom_${f || 'start'}_${t || 'end'}`,
                 label: `من ${f || 'البداية'} إلى ${t || 'اليوم'}`,
-                filtered: records.filter(r => {
+                filtered: records.filter(isCounted).filter(r => {
                     const iso = normalizeIsoDate(r.date);
                     if (f && iso && iso < f) return false;
                     if (t && iso && iso > t) return false;
@@ -2119,7 +1841,7 @@
         }
     </script>
 <style>
-#statChartSection,#statTableSection,[id^="statView-"],#tab-overdue>:not(#fin){display:none!important}
+#hdrCards{display:grid;grid-template-columns:repeat(6,1fr)}#hdrCards>*{grid-column:span 2}#hdrCards>:nth-child(n+4){grid-column:span 3}@media(min-width:768px){#hdrCards{grid-template-columns:repeat(5,1fr)}#hdrCards>*,#hdrCards>:nth-child(n+4){grid-column:span 1}}.staff-role #hdrCards{display:flex}.staff-role #hdrCards>*{flex:1}.nc{background:#f1f5f9;color:#94a3b8}
 #rp{display:none}
 .bar{height:10px;border-radius:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rt td,.rt th{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;font-size:11px}
@@ -2129,10 +1851,7 @@
 body.rp-on #rp{display:block!important;color:#0f172a}.rt thead{display:table-header-group}.rt tfoot{display:table-row-group}.rt tr,.blk{break-inside:avoid}}
 </style>
 <div id="rp" dir="rtl"></div>
-<dialog id="rtDlg" dir="rtl" class="rounded-2xl p-4 w-72"><form method="dialog" class="space-y-3 text-sm font-bold">
-<div>تسجيل إعادة اختبار</div><input id="rtDate" type="date" class="w-full border rounded-lg p-2">
-<label id="rtAmtBox" class="block">مبلغ إضافي (ج.م)<input id="rtAmt" type="number" min="0" class="w-full border rounded-lg p-2"></label>
-<div class="flex gap-2"><button value="ok" class="flex-1 bg-teal-700 text-white rounded-lg py-2">حفظ</button><button value="no" formnovalidate class="flex-1 border rounded-lg py-2">إلغاء</button></div></form></dialog>
+<dialog id="rtDlg" dir="rtl" class="rounded-2xl p-4 w-80 max-w-full text-sm font-bold"></dialog>
 <script>
 (()=>{
 const $=i=>document.getElementById(i), iso=d=>normalizeIsoDate(d)||'';
@@ -2151,56 +1870,62 @@ function print(title,period,body){
 addEventListener('afterprint',()=>document.body.classList.remove('rp-on'));
 
 /* الإعادات */
-const keep=new Map(), tests=r=>1+(r.retests||[]).length;
-const oSave=saveState; saveState=function(...a){records.forEach(r=>{if(!r.retests&&keep.has(r.id))r.retests=keep.get(r.id)});return oSave.apply(this,a)};
-$('hdrTotalPumps').parentElement.parentElement.insertAdjacentHTML('afterend','<div class="bg-slate-800 border border-teal-500/40 rounded-xl px-3 py-1.5"><div class="text-[10px] text-slate-400 leading-none mb-0.5">إجمالي الاختبارات</div><div id="hdrTotalTests" class="text-sm sm:text-base font-extrabold text-teal-300 leading-none">0</div></div>');
+const tests=r=>1+(r.retests||[]).length, staff=()=>document.body.classList.contains('staff-role');
+window.isCounted=r=>!r.noCount&&!/(نهاي[ةه]|بداي[ةه])\s*(ال)?شهر|صيان[ةه]|[إا]جمالي/.test((r.client||'')+' | '+(r.pump||''));
+const counted=()=>records.filter(isCounted);
 const oRows=renderRecordsTable; renderRecordsTable=function(...a){oRows.apply(this,a);
- records.forEach(r=>{if(r.retests)keep.set(r.id,r.retests)});
- $('hdrTotalTests').textContent=N(sum(records.filter(r=>!r.isDivider&&r.type!=='divider'),tests));
+ $('hdrTotalTests').textContent=N(sum(counted(),tests));
  document.querySelectorAll('#recordsTableBody button[onclick^="editRecord("]').forEach(b=>{
   const r=records.find(x=>String(x.id)===b.getAttribute('onclick').slice(11,-1)); if(!r)return;
-  b.closest('tr').children[2].insertAdjacentHTML('beforeend',`<div class="text-[11px] font-bold text-teal-700">عدد الاختبارات: ${tests(r)}</div>`);
-  const n=document.createElement('button'); n.textContent='+ إعادة'; n.className='text-teal-700 text-xs font-bold p-1.5'; n.onclick=()=>retest(r.id); b.before(n);
+  const tr=b.closest('tr'); if(!isCounted(r)){tr.classList.add('nc');return}
+  const n=document.createElement('button'); n.className='block text-[11px] font-bold text-teal-700 underline'; n.textContent='عدد الاختبارات: '+tests(r); n.onclick=()=>retests(r.id); tr.children[2].append(n);
+  const p=document.createElement('button'); p.textContent='+ إعادة'; p.className='text-teal-700 text-xs font-bold p-1.5'; p.onclick=n.onclick; b.before(p);
  });
 };
-function retest(id){
- const d=$('rtDlg'), staff=document.body.classList.contains('staff-role');
- $('rtDate').value=new Date().toLocaleDateString('en-CA'); $('rtAmt').value=0; $('rtAmtBox').hidden=staff; d.returnValue='';
- d.onclose=()=>{ if(d.returnValue!=='ok')return; const r=records.find(x=>x.id===id); if(!r)return;
-  const extra=staff?0:Math.max(0,Number($('rtAmt').value)||0);
-  r.retests=[...(r.retests||[]),{date:$('rtDate').value,amount:extra}];
-  if(extra){ if(normalizePaymentStatus(r.status)==='paid'){r.paidAmount=Number(r.amount)||0;r.status='دفع جزئي'} r.amount=(Number(r.amount)||0)+extra }
-  keep.set(id,r.retests); saveState(); renderRecordsTable();
+function retests(id){
+ const d=$('rtDlg'), r=records.find(x=>x.id===id); if(!r)return;
+ const row=(x,i)=>`<div class="flex gap-1 items-center mb-2"><input type="date" data-d value="${E(x.date)}" class="border rounded p-1 flex-1 min-w-0"><input type="number" min="0" data-a value="${Number(x.amount)||0}" class="border rounded p-1 w-20" ${staff()?'hidden':''}><button data-save="${i}" class="text-teal-700">حفظ</button>${i<0?'':`<button data-del="${i}" class="text-red-600">حذف</button>`}</div>`;
+ d.innerHTML=`<div class="mb-2">إعادات: ${E(r.client)} - ${E(r.pump)}</div>${(r.retests||[]).map(row).join('')}<div class="border-t pt-2">إعادة جديدة${row({date:new Date().toLocaleDateString('en-CA')},-1)}</div>${staff()?'':(r.audit||[]).map(t=>`<div class="text-[11px] text-slate-500">${E(t)}</div>`).join('')}<button data-close class="w-full border rounded-lg py-2">إغلاق</button>`;
+ d.onclick=ev=>{const b=ev.target.closest('button'); if(!b)return; if('close' in b.dataset)return d.close();
+  const list=(r.retests||[]).slice(), del=b.dataset.del, i=Number(del??b.dataset.save), old=Number(list[i]?.amount)||0;
+  let amt=old;
+  if(del!=null){ if(!confirm('حذف هذه الإعادة؟'))return; if(staff())r.audit=[...(r.audit||[]),`الموظف حذف إعادة بتاريخ ${list[i].date}`+(old?` بمبلغ ${old}`:'')]; list.splice(i,1); amt=0; }
+  else{ const row=b.parentElement, date=row.querySelector('[data-d]').value; if(!date)return; if(!staff())amt=Math.max(0,Number(row.querySelector('[data-a]').value)||0); if(i<0)list.push({date,amount:amt}); else list[i]={date,amount:amt}; }
+  const delta=amt-old;
+  if(delta>0&&normalizePaymentStatus(r.status)==='paid'){r.paidAmount=Number(r.amount)||0;r.status='دفع جزئي'}
+  r.amount=Math.max(0,(Number(r.amount)||0)+delta); r.retests=list;
+  if((Number(r.paidAmount)||0)>r.amount&&normalizePaymentStatus(r.status)!=='paid')showToast('راجع المدفوع: أكبر من المبلغ');
+  saveState(); updateGlobalUI(); renderRecordsTable(); retests(id);
  };
- d.showModal();
+ if(!d.open)d.showModal();
 }
 
 /* الإحصائيات */
 const gName=()=>$('statGroupBy').selectedOptions[0].textContent.trim();
 function stat(){
- const {groupBy,dFrom,dTo,entries,emptyPrompt}=computeCurrentStatData(), month=groupBy==='custom_months';
- const title='إحصائية الطلمبات - '+gName(), period=month?'الأشهر المحددة':`الفترة: ${dFrom||'البداية'} إلى ${dTo||'اليوم'}`;
- if(!entries.length)return {title,period,screen:`<p class="text-center py-6 font-bold">${E(emptyPrompt||'لا توجد بيانات')}</p>`};
- const C=sum(entries,e=>e[1].count), R=sum(entries,e=>e[1].rev);
+ const {groupBy,dFrom,dTo,entries,emptyPrompt}=computeCurrentStatData(), month=isMonthMode(groupBy);
+ const V=groupBy==='by_revenue'?'rev':$('statViewSel').value, ms=V==='both'?['count','rev']:[V], NM={count:'العدد',rev:'الإيراد'};
+ const title=(V==='rev'?'إحصائية الإيراد':V==='count'?'إحصائية الطلمبات':'إحصائية الطلمبات والإيراد')+' - '+gName(), period=month?'الأشهر المحددة':`الفترة: ${dFrom||'البداية'} إلى ${dTo||'اليوم'}`;
+ if(!entries.length)return {title,period,full:`<p class="text-center py-6 font-bold">${E(emptyPrompt||'لا توجد بيانات')}</p>`};
+ const C=sum(entries,e=>e[1].count), R=sum(entries,e=>e[1].rev), pct=(n,o)=>o?` (${n>=o?'+':''}${Math.round((n-o)/o*100)}%)`:'';
  const top=cards([['الطلمبات',N(C)],['الإيراد (ج.م)',N(R)],['متوسط الطلمبة',N(R/C)]]);
  const years=month?[...new Set(entries.map(e=>e[0].slice(0,4)))].sort():[];
- let chart,tbl;
+ const name=k=>month?MN[k.slice(5)-1]+' '+k.slice(0,4):k;
+ let chart='',tbl;
  if(years.length>1){
-  const m=Object.fromEntries(entries), get=k=>m[k]?m[k].count:0;
-  const tot=years.map(y=>sum(entries.filter(e=>e[0].startsWith(y)),e=>e[1].count));
-  const pct=(n,o)=>o?` (${n>=o?'+':''}${Math.round((n-o)/o*100)}%)`:'';
-  const months=[...new Set(entries.map(e=>e[0].slice(5)))].sort(), max=Math.max(...entries.map(e=>e[1].count));
-  chart=cards(years.map((y,i)=>[y,N(tot[i])+(i?pct(tot[i],tot[i-1]):'')]))+months.map(mm=>`<div class="blk mt-2"><b class="text-sm">${MN[mm-1]}</b>${bars(years.map((y,i)=>[y,get(y+'-'+mm),COL[i%12]]),max)}</div>`).join('');
-  tbl=table(['الشهر',...years],months.map(mm=>[MN[mm-1],...years.map(y=>N(get(y+'-'+mm)))]),['الإجمالي',...tot.map(N)]);
+  const m=Object.fromEntries(entries), months=[...new Set(entries.map(e=>e[0].slice(5)))].sort();
+  ms.forEach(k=>{const get=x=>m[x]?m[x][k]:0, tot=years.map(y=>sum(months,mm=>get(y+'-'+mm))), max=Math.max(1,...entries.map(e=>e[1][k]));
+   chart+=`<h3 class="font-extrabold mt-3">${NM[k]}</h3>`+cards(years.map((y,i)=>[y,N(tot[i])+(i?pct(tot[i],tot[i-1]):'')]))+months.map(mm=>`<div class="blk mt-2"><b class="text-sm">${MN[mm-1]}</b>${bars(years.map((y,i)=>[y,get(y+'-'+mm),COL[i%12]]),max)}</div>`).join('');});
+  tbl=ms.map(k=>{const get=x=>m[x]?m[x][k]:0; return `<h3 class="font-extrabold mt-3">${NM[k]}</h3>`+table(['الشهر',...years],months.map(mm=>[MN[mm-1],...years.map(y=>N(get(y+'-'+mm)))]),['الإجمالي',...years.map(y=>N(sum(months,mm=>get(y+'-'+mm))))])}).join('');
  }else{
-  const rows=month?entries:[...entries].sort((a,b)=>b[1].count-a[1].count);
-  chart=bars(rows.map(([k,v],i)=>[month?MN[k.slice(5)-1]+' '+k.slice(0,4):k,v.count,month?COL[i%12]:COL[0]]));
-  tbl=table(['م','البند','العدد','النسبة','الإيراد'],rows.map(([k,v],i)=>[i+1,k,N(v.count),Math.round(v.count/C*100)+'%',N(v.rev)]),['','الإجمالي',N(C),'100%',N(R)]);
+  const rows=month?entries:[...entries].sort((a,b)=>b[1][ms[0]]-a[1][ms[0]]);
+  chart=ms.map(k=>`<h3 class="font-extrabold mt-3">${NM[k]}</h3>`+bars(rows.map(([x,v],i)=>[name(x),v[k],month?COL[i%12]:COL[k==='rev'?1:0]]))).join('');
+  if(month&&rows.length===2)ms.forEach(k=>{const a=rows[0][1][k],b=rows[1][1][k];chart+=`<p class="font-bold text-sm">فرق ${NM[k]}: ${b>=a?'+':''}${N(b-a)}${pct(b,a)}</p>`});
+  tbl=table(['م','البند',...ms.map(k=>NM[k]),'النسبة'],rows.map(([x,v],i)=>[i+1,name(x),...ms.map(k=>N(v[k])),Math.round(v[ms[0]]/((ms[0]==='rev'?R:C)||1)*100)+'%']),['','الإجمالي',...ms.map(k=>N(k==='rev'?R:C)),'100%']);
  }
  return {title,period,screen:top+chart,full:top+chart+'<div class="mt-3"></div>'+tbl};
 }
-$('statChartSection').insertAdjacentHTML('beforebegin','<div id="statList" class="mb-4"></div>');
-const oStat=renderDynamicStats; renderDynamicStats=function(){oStat();$('statList').innerHTML=stat().screen};
+window.renderDynamicStats=()=>{const x=stat();$('statList').innerHTML=x.screen||x.full};
 
 /* التقارير المالية */
 const T={due:'المتأخرات',paid:'المدفوعات',rev:'الإيرادات'};
@@ -2211,7 +1936,7 @@ function fin(){
  const s=[...document.querySelectorAll('#fin input[type=checkbox]:checked')].map(x=>x.value);
  const f=$('finF').value,t=$('finT').value,q=$('finQ').value.trim();
  const title='تقرير '+(s.map(k=>T[k]).join(' و')||'مالي'), period=`الفترة: ${f||'البداية'} إلى ${t||'اليوم'}${q?' | العميل: '+q:''}`;
- const list=records.filter(r=>(!f||iso(r.date)>=f)&&(!t||iso(r.date)<=t)&&(!q||String(r.client).includes(q))&&(s.includes('rev')||(s.includes('due')&&getRecordRemaining(r)>0)||(s.includes('paid')&&paidOf(r)>0))).sort((a,b)=>iso(a.date).localeCompare(iso(b.date)));
+ const list=counted().filter(r=>(!f||iso(r.date)>=f)&&(!t||iso(r.date)<=t)&&(!q||String(r.client).includes(q))&&(s.includes('rev')||(s.includes('due')&&getRecordRemaining(r)>0)||(s.includes('paid')&&paidOf(r)>0))).sort((a,b)=>iso(a.date).localeCompare(iso(b.date)));
  const cols=[s.includes('rev')&&['قيمة الاختبار',r=>Number(r.amount)||0],(s.includes('paid')||s.includes('rev'))&&['المبلغ المدفوع',paidOf],(s.includes('due')||s.includes('rev'))&&['المتبقي المستحق',getRecordRemaining]].filter(Boolean);
  const tot=cols.map(c=>sum(list,c[1]));
  const top=cards(cols.map((c,i)=>[c[0],N(tot[i])])), chart=bars(cols.map((c,i)=>[c[0],tot[i],COL[i]]));
@@ -2220,14 +1945,14 @@ function fin(){
 }
 const showFin=()=>$('finOut').innerHTML=fin().full;
 $('fin').addEventListener('change',showFin); $('finP').onclick=()=>{const x=fin();print(x.title,x.period,x.full)};
-const oOv=renderOverdueTab; renderOverdueTab=function(...a){oOv.apply(this,a);showFin()};
+window.renderOverdueTab=showFin;
 $('tabBtn-overdue').childNodes.forEach(n=>{if(n.textContent.includes('المتأخرات'))n.textContent=n.textContent.replace('تقرير المتأخرات','التقارير المالية')});
 
 /* الريبورت الشهري */
 function month(){
  const sc=getReportScope(), all=sc.filtered, isM=$('mr_mode').value==='month';
  const inP=d=>{d=iso(d); if(isM)return d.startsWith(sc.key); const f=iso($('mr_dateFrom').value),t=iso($('mr_dateTo').value); return (!f||d>=f)&&(!t||d<=t)};
- const rows=records.map(r=>{const re=(r.retests||[]).filter(x=>inP(x.date));return {r,re,n:re.length+(inP(r.date)?1:0)}}).filter(x=>x.n);
+ const rows=counted().map(r=>{const re=(r.retests||[]).filter(x=>inP(x.date));return {r,re,n:re.length+(inP(r.date)?1:0)}}).filter(x=>x.n);
  const re=rows.flatMap(x=>x.re), pay=re.filter(x=>x.amount>0);
  const top=cards([['إجمالي الاختبارات',N(sum(rows,x=>x.n))],['الطلمبات المختبرة',N(rows.length)],['الإعادات',N(re.length)],['إعادات بمقابل',N(pay.length)],['إيراد الإعادات',N(sum(pay,x=>x.amount))],['إعادات مجانية',N(re.length-pay.length)]]);
  const by={}; rows.forEach(x=>by[x.r.tester||'غير محدد']=(by[x.r.tester||'غير محدد']||0)+x.n);
@@ -2238,8 +1963,11 @@ $('tab-report').insertAdjacentHTML('afterbegin','<div id="mrTests"></div>');
 const oMr=renderMonthlyReport; renderMonthlyReport=function(...a){oMr.apply(this,a);$('mrTests').innerHTML=month().top};
 
 /* الطباعة و PDF */
-const doPrint=tab=>{const x=tab==='stats'?stat():tab==='overdue'?fin():month(); print(x.title||'الريبورت الشهري',x.period,x.full||x.screen)};
-printSection=doPrint; exportSectionPDF=tab=>doPrint(tab);
+const doPrint=tab=>{const x=tab==='stats'?stat():tab==='overdue'?fin():month(); print(x.title||'الريبورت الشهري',x.period,x.full)};
+window.printSection=window.exportSectionPDF=doPrint;
+/* مايتحسبش */
+const oEdit=editRecord; editRecord=function(id){oEdit(id);const r=records.find(x=>x.id===id);$('ncBox').hidden=false;$('f_noCount').checked=!!r?.noCount};
+const oReset=resetForm; resetForm=function(...a){oReset.apply(this,a);$('ncBox').hidden=true;$('f_noCount').checked=false};
 })();
 </script>
 </body>
