@@ -474,13 +474,14 @@
                     <div>
                         <div class="text-[11px] font-bold text-slate-600 mb-1.5">السنوات:</div>
                         <div id="yearsCheckboxesContainer" class="flex flex-wrap gap-2"></div>
-                    <div id="statList"></div>
-</div>
+                    </div>
                     <div>
                         <div class="text-[11px] font-bold text-slate-600 mb-1.5">الأشهر (YYYY-MM):</div>
                         <div id="monthsCheckboxesContainer" class="flex flex-wrap gap-2"></div>
                     </div>
                 </div>
+<div id="statList"></div>
+
 
                 
 
@@ -874,7 +875,7 @@
                             window.applyCloudSnapshot({ ...data, records: loadedRecords });
                         }
                         if (badge) {
-                            badge.innerHTML = `<i class="fa-solid fa-cloud text-emerald-400"></i> <span>متزامن (${loadedRecords.length})</span>`;
+                            badge.innerHTML = `<i class="fa-solid fa-cloud text-emerald-400"></i> <span>متزامن (${loadedRecords.filter(isCounted).length})</span>`;
                         }
                     } else if (typeof window.pushStateToCloud === 'function') {
                         window.pushStateToCloud();
@@ -917,7 +918,7 @@
                     updatedAt: new Date().toISOString()
                 });
 
-                if (badge) badge.innerHTML = `<i class="fa-solid fa-cloud text-emerald-400"></i> <span>متزامن (${recs.length})</span>`;
+                if (badge) badge.innerHTML = `<i class="fa-solid fa-cloud text-emerald-400"></i> <span>متزامن (${recs.filter(isCounted).length})</span>`;
             } catch (err) {
                 if (badge) badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-400"></i> <span>فشل الرفع</span>`;
                 if (typeof window.showToast === 'function') {
@@ -1406,7 +1407,7 @@
                 const matchSt = !stF || r.status === stF;
                 return matchQ && matchSt;
             });
-            document.getElementById('recordsCountLabel').textContent = filteredRecs.length;
+            document.getElementById('recordsCountLabel').textContent = filteredRecs.filter(isCounted).length;
 
             const tbody = document.getElementById('recordsTableBody');
             if (tbody) tbody.innerHTML = '';
