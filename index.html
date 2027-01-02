@@ -144,8 +144,8 @@
                     <div>
                         <div class="text-[10px] text-slate-400 leading-none mb-0.5">إجمالي الطلمبات التراكمي</div>
                         <div id="hdrTotalPumps" class="text-sm sm:text-base font-extrabold text-white leading-none">0</div>
-                    </div><div class="bg-slate-800 border border-teal-500/40 rounded-xl px-3 py-1.5"><div class="text-[10px] text-slate-400">إجمالي الاختبارات</div><div id="hdrTotalTests" class="text-base font-extrabold text-teal-300">0</div></div>
-                </div>
+                    </div>
+                </div><div class="bg-slate-800 border border-teal-500/40 rounded-xl px-3 py-1.5"><div class="text-[10px] text-slate-400">إجمالي الاختبارات</div><div id="hdrTotalTests" class="text-base font-extrabold text-teal-300">0</div></div>
                 <div class="bg-slate-800 border border-emerald-500/40 rounded-xl px-3 py-1.5 flex items-center gap-2">
                     <i class="fa-solid fa-calendar-check text-emerald-400 text-base"></i>
                     <div>
@@ -1418,6 +1418,8 @@
                 const cmp = String(b.date || '').localeCompare(String(a.date || ''));
                 return cmp !== 0 ? cmp : b._sortRank - a._sortRank;
             });
+            window.rowsTotal = combined.length;
+            combined.splice(window.rowLimit || 50);
 
             if (!combined.length) {
                 tbody.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-slate-400 font-bold">لا توجد سجلات مطابقة</td></tr>`;
@@ -1841,7 +1843,7 @@
         }
     </script>
 <style>
-#hdrCards{display:grid;grid-template-columns:repeat(6,1fr)}#hdrCards>*{grid-column:span 2}#hdrCards>:nth-child(n+4){grid-column:span 3}@media(min-width:768px){#hdrCards{grid-template-columns:repeat(5,1fr)}#hdrCards>*,#hdrCards>:nth-child(n+4){grid-column:span 1}}.staff-role #hdrCards{display:flex}.staff-role #hdrCards>*{flex:1}.nc{background:#f1f5f9;color:#94a3b8}
+#hdrCards{display:grid;grid-template-columns:repeat(6,1fr)}#hdrCards>*{grid-column:span 2}#hdrCards>:nth-child(n+4){grid-column:span 3}@media(min-width:768px){#hdrCards{grid-template-columns:repeat(5,1fr)}#hdrCards>*,#hdrCards>:nth-child(n+4){grid-column:span 1}}.staff-role #hdrCards{display:flex}.staff-role #hdrCards>*{flex:1}.nc{background:#f1f5f9;color:#94a3b8}.table-scroll-container{max-height:min(600px,70vh)!important}#finOut tbody tr:nth-child(n+101){display:none}@media print{.table-scroll-container{max-height:none!important}#topScroll,#moreRows{display:none!important}}
 #rp{display:none}
 .bar{height:10px;border-radius:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rt td,.rt th{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;font-size:11px}
@@ -1873,10 +1875,21 @@ addEventListener('afterprint',()=>document.body.classList.remove('rp-on'));
 const tests=r=>1+(r.retests||[]).length, staff=()=>document.body.classList.contains('staff-role');
 window.isCounted=r=>!r.noCount&&!/(نهاي[ةه]|بداي[ةه])\s*(ال)?شهر|صيان[ةه]|[إا]جمالي/.test((r.client||'')+' | '+(r.pump||''));
 const counted=()=>records.filter(isCounted);
+window.rowLimit=50;
+const box=document.querySelector('.table-scroll-container');
+box.insertAdjacentHTML('beforebegin','<div id="topScroll" style="overflow-x:scroll;overflow-y:hidden"><div style="height:1px"></div></div>');
+box.insertAdjacentHTML('afterend','<button type="button" id="moreRows" class="w-full py-2 mt-2 border rounded-xl text-sm font-bold text-teal-800" hidden></button>');
+const top_=$('topScroll');
+top_.onscroll=()=>{box.scrollLeft=top_.scrollLeft}; box.addEventListener('scroll',()=>{top_.scrollLeft=box.scrollLeft});
+const fit=()=>{top_.firstChild.style.width=box.scrollWidth+'px'}; addEventListener('resize',fit);
+$('moreRows').onclick=()=>{rowLimit+=100;renderRecordsTable()};
+for(const i of ['searchInput','filterStatusSelect'])['input','change'].forEach(e=>$(i).addEventListener(e,()=>{rowLimit=50},true));
 const oRows=renderRecordsTable; renderRecordsTable=function(...a){oRows.apply(this,a);
+ const byId=new Map(records.map(r=>[String(r.id),r]));
+ $('moreRows').hidden=!(rowsTotal>rowLimit); $('moreRows').textContent=`عرض المزيد (ظاهر ${rowLimit} من ${rowsTotal})`; requestAnimationFrame(fit);
  $('hdrTotalTests').textContent=N(sum(counted(),tests));
  document.querySelectorAll('#recordsTableBody button[onclick^="editRecord("]').forEach(b=>{
-  const r=records.find(x=>String(x.id)===b.getAttribute('onclick').slice(11,-1)); if(!r)return;
+  const r=byId.get(b.getAttribute('onclick').slice(11,-1)); if(!r)return;
   const tr=b.closest('tr'); if(!isCounted(r)){tr.classList.add('nc');return}
   const n=document.createElement('button'); n.className='block text-[11px] font-bold text-teal-700 underline'; n.textContent='عدد الاختبارات: '+tests(r); n.onclick=()=>retests(r.id); tr.children[2].append(n);
   const p=document.createElement('button'); p.textContent='+ إعادة'; p.className='text-teal-700 text-xs font-bold p-1.5'; p.onclick=n.onclick; b.before(p);
@@ -1945,7 +1958,7 @@ function fin(){
 }
 const showFin=()=>$('finOut').innerHTML=fin().full;
 $('fin').addEventListener('change',showFin); $('finP').onclick=()=>{const x=fin();print(x.title,x.period,x.full)};
-window.renderOverdueTab=showFin;
+window.renderOverdueTab=()=>{if(!$('tab-overdue').classList.contains('hidden'))showFin()};
 $('tabBtn-overdue').childNodes.forEach(n=>{if(n.textContent.includes('المتأخرات'))n.textContent=n.textContent.replace('تقرير المتأخرات','التقارير المالية')});
 
 /* الريبورت الشهري */
